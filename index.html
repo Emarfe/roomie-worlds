@@ -1474,6 +1474,7 @@
   let sbClient = null;
   let sbUser = null;
   let sbSyncTimer = null;
+
   const SB_CFG_KEY = 'roomie_sb_cfg_v1';
   const SB_TABLE = 'roomie_app_state';
 
@@ -1482,7 +1483,7 @@
     if (!skipCloud && sbClient && sbUser) {
       clearTimeout(sbSyncTimer);
       setSyncIndicator('syncing', 'กำลังซิงค์ขึ้น Cloud...');
-      sbSyncTimer = setTimeout(() => { pushStateToCloud(false); }, 1100);
+      sbSyncTimer = setTimeout(() => { pushStateToCloud(false); }, 350);
     }
   }
   function resetDemoData() {
@@ -4580,8 +4581,8 @@
     const { error } = await sbClient.from(SB_TABLE).upsert(payload, { onConflict: 'user_id' });
     if (!error) lastCloudUpdatedAt = pushTs;
     if (error) {
-      setSyncIndicator('err', 'ส่งขึ้น Cloud ไม่สำเร็จ');
-      if (notify) showToast('ซิงค์ไม่สำเร็จ: ' + error.message);
+      setSyncIndicator('err', 'ส่งขึ้น Cloud ไม่สำเร็จ: ' + error.message);
+      showToast('ซิงค์ไม่สำเร็จ: ' + error.message);
       return;
     }
     const t = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
@@ -4617,9 +4618,12 @@
   let sbChannel = null;
   let lastCloudUpdatedAt = null;
   let syncPollTimer = null;
+  function toTs(val) { const t = Date.parse(val || ''); return isNaN(t) ? 0 : t; }
   function applyRemotePayload(row, sourceLabel) {
     if (!row || !row.data) return;
-    if (row.updated_at && row.updated_at === lastCloudUpdatedAt) return;
+    const remoteMs = toTs(row.updated_at);
+    const localMs = toTs(lastCloudUpdatedAt);
+    if (remoteMs && localMs && remoteMs <= localMs) return;
     lastCloudUpdatedAt = row.updated_at || new Date().toISOString();
     state = row.data;
     persistState(true);
@@ -4635,7 +4639,7 @@
     try {
       const { data, error } = await sbClient.from(SB_TABLE).select('updated_at').eq('user_id', sbUser.id).maybeSingle();
       if (error || !data || !data.updated_at) return;
-      if (lastCloudUpdatedAt && data.updated_at <= lastCloudUpdatedAt) return;
+      if (lastCloudUpdatedAt && toTs(data.updated_at) <= toTs(lastCloudUpdatedAt)) return;
       const full = await sbClient.from(SB_TABLE).select('data, updated_at').eq('user_id', sbUser.id).maybeSingle();
       if (!full.error && full.data) applyRemotePayload(full.data, 'poll');
     } catch (e) {}
@@ -4656,7 +4660,7 @@
         })
         .subscribe();
     } catch (e) {}
-    syncPollTimer = setInterval(checkRemoteUpdate, 15000);
+    syncPollTimer = setInterval(checkRemoteUpdate, 5000);
   }
   function stopRealtimeSync() {
     if (sbChannel && sbClient) {
