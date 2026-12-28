@@ -1384,8 +1384,8 @@
     return {
       accounts: [
         { id: 'acc-1', name: 'KBank ออมทรัพย์หลัก', type: 'bank', theme: 'kbank', balance: 0, last4: '4821' },
-        { id: 'acc-2', name: 'SCB เงินเดือนรอบ 28', type: 'bank', theme: 'scb', balance: 0, last4: '1904' },
-        { id: 'acc-3', name: 'Make by KBank เก็บเงิน', type: 'wallet', theme: 'make', balance: 0, last4: '7732' },
+        { id: 'acc-2', name: 'SCB เงินเดือนรอบ 28', type: 'bank', theme: 'scb', balance: 0, baseBalance: 0, syncRole: 'ot', last4: '1904' },
+        { id: 'acc-3', name: 'Make by KBank เก็บเงิน', type: 'wallet', theme: 'make', balance: 0, syncRole: 'receipt', last4: '7732' },
         { id: 'acc-4', name: 'Dime! Save / ลงทุน', type: 'wallet', theme: 'dime', balance: 0, last4: '9041' }
       ],
       debts: [
@@ -1710,18 +1710,67 @@
     const baseYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     return d.getDate() >= 28 ? addMonths(baseYm, 1) : baseYm;
   }
-  function getReceiptCumulativeNetUpTo(targetYm) {
+  function getReceiptNetWithoutOtForMonth(ym) {
+    const items = (state.cashflow[ym] || []).filter(i => i.status !== 'planned');
+    const baseIncome = items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
+    const totalExp = items.filter(i => i.type !== 'income').reduce((s, i) => s + i.amount, 0);
+    return baseIncome - totalExp;
+  }
+  function getReceiptCumulativeWithoutOtUpTo(targetYm) {
     const allYms = Array.from(new Set([
       ...Object.keys(state.cashflow || {}),
       targetYm
     ])).filter(ym => ym <= targetYm).sort();
-    return allYms.reduce((sum, ym) => sum + getReceiptNetForMonth(ym), 0);
+    return allYms.reduce((sum, ym) => sum + getReceiptNetWithoutOtForMonth(ym), 0);
+  }
+  function getOtCumulativeUpTo(targetYm) {
+    const allYms = Array.from(new Set([
+      ...Object.keys(state.cashflow || {}),
+      targetYm
+    ])).filter(ym => ym <= targetYm).sort();
+    return allYms.reduce((sum, ym) => sum + (getOtIncomeEnteringCycle(ym).amount || 0), 0);
+  }
+  function getReceiptWallet() {
+    if (!Array.isArray(state.accounts)) state.accounts = [];
+    let acc = state.accounts.find(a => a.syncRole === 'receipt');
+    if (!acc) {
+      acc = state.accounts.find(a => a.id === 'acc-3' || a.id === 'acc-make' || a.theme === 'make' || /make/i.test(a.name || ''));
+      if (acc) acc.syncRole = 'receipt';
+    }
+    return acc || null;
+  }
+  function getOtWallet() {
+    if (!Array.isArray(state.accounts)) state.accounts = [];
+    let acc = state.accounts.find(a => a.syncRole === 'ot');
+    if (!acc) {
+      acc = state.accounts.find(a => a.id === 'acc-2' || a.theme === 'scb' || /scb/i.test(a.name || ''));
+      if (acc) acc.syncRole = 'ot';
+    }
+    return acc || null;
+  }
+  function adjustAccountBalance(acc, delta) {
+    if (!acc) return;
+    if (acc.syncRole === 'ot') {
+      if (typeof acc.baseBalance !== 'number' || Number.isNaN(acc.baseBalance)) {
+        acc.baseBalance = (Number(acc.balance) || 0) - Math.round(getOtCumulativeUpTo(currentMonth));
+      }
+      acc.baseBalance = Math.round(acc.baseBalance + delta);
+    } else {
+      acc.balance = (Number(acc.balance) || 0) + delta;
+    }
   }
   function syncMakeWalletFromReceipt() {
     ensureMakeWallet();
-    const makeAcc = state.accounts.find(a => /make/i.test(a.name || ''));
+    const makeAcc = getReceiptWallet();
     if (makeAcc) {
-      makeAcc.balance = Math.round(getReceiptCumulativeNetUpTo(currentMonth));
+      makeAcc.balance = Math.round(getReceiptCumulativeWithoutOtUpTo(currentMonth));
+    }
+    const otAcc = getOtWallet();
+    if (otAcc) {
+      if (typeof otAcc.baseBalance !== 'number' || Number.isNaN(otAcc.baseBalance)) {
+        otAcc.baseBalance = Number(otAcc.balance) || 0;
+      }
+      otAcc.balance = Math.round(otAcc.baseBalance + getOtCumulativeUpTo(currentMonth));
     }
   }
   function getCardMascotSvg(theme) {
@@ -1869,7 +1918,7 @@
         <section class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold uppercase tracking-widest text-slate-700 mono">MY WALLET CARDS (${state.accounts.length})</h2>
-            <span class="text-[11px] font-semibold text-slate-500">Make แสดงยอดสะสมรวมถึงรอบบิลที่เลือก • กด ‹ › เพื่อสลับลำดับ</span>
+            <span class="text-[11px] font-semibold text-slate-500">Make ยอดสะสม (ไม่รวม OT) • OT รวมเข้า SCB • กด ‹ › เพื่อสลับลำดับ</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${state.accounts.map((a, idx) => `
@@ -1877,7 +1926,7 @@
                 ${getCardMascotSvg(a.theme)}
                 <div class="flex items-start justify-between relative z-10 gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] uppercase tracking-[0.18em] text-white/75 font-bold">${a.type}${/make/i.test(a.name || '') ? ` · สะสมถึง ${MONTH_LABELS[currentMonth]}` : ''}</div>
+                    <div class="text-[10px] uppercase tracking-[0.18em] text-white/75 font-bold">${a.type}${a.syncRole === 'receipt' ? ` · สะสมถึง ${MONTH_LABELS[currentMonth]}` : (a.syncRole === 'ot' ? ` · รวม OT ถึง ${MONTH_LABELS[currentMonth]}` : '')}</div>
                     <div class="font-bold text-base text-white mt-0.5 truncate">${a.name}</div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
@@ -1892,7 +1941,7 @@
                 <div class="relative z-10 flex items-end justify-between gap-2">
                   <div class="min-w-0">
                     <div class="text-2xl font-extrabold num text-white tracking-tight leading-tight">${fmtSigned(a.balance)}</div>
-                    ${/make/i.test(a.name || '') ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">เดือนนี้ ${fmtSigned(Math.round(getReceiptNetForMonth(currentMonth)))}</div>` : ''}
+                    ${a.syncRole === 'receipt' ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">เดือนนี้ ${fmtSigned(Math.round(getReceiptNetWithoutOtForMonth(currentMonth)))}</div>` : (a.syncRole === 'ot' ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">OT รอบนี้ +${Math.round(getOtIncomeEnteringCycle(currentMonth).amount || 0).toLocaleString('th-TH')}</div>` : '')}
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
                     <button type="button" onclick="moveAccount('${a.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="ย้ายไปทางซ้าย" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
@@ -3793,7 +3842,19 @@
     const type = document.getElementById('accType').value;
     let bal = parseFloat(document.getElementById('accBalance').value) || 0;
     if (type === 'credit') bal = -Math.abs(bal);
-    const payload = { id: id || 'acc-' + Date.now(), name: document.getElementById('accName').value.trim(), type, theme: document.getElementById('accTheme').value, balance: bal, last4: document.getElementById('accLast4').value.trim() || '0000' };
+    const existing = id ? state.accounts.find(x => x.id === id) : null;
+    const payload = {
+      ...(existing || {}),
+      id: id || 'acc-' + Date.now(),
+      name: document.getElementById('accName').value.trim(),
+      type,
+      theme: document.getElementById('accTheme').value,
+      balance: bal,
+      last4: document.getElementById('accLast4').value.trim() || '0000'
+    };
+    if (existing && existing.syncRole === 'ot') {
+      payload.baseBalance = Math.round(bal - getOtCumulativeUpTo(currentMonth));
+    }
     if (id) { const idx = state.accounts.findIndex(x => x.id === id); if (idx > -1) state.accounts[idx] = payload; }
     else state.accounts.push(payload);
     persistState(); closeModal('accountModal'); playSound('stamp'); showToast('Card saved'); renderCurrentWorld();
@@ -4073,9 +4134,8 @@
   }
   function ensureMakeWallet() {
     if (!Array.isArray(state.accounts)) state.accounts = [];
-    const hasMake = state.accounts.some(a => /make/i.test(a.name || ''));
-    if (!hasMake) {
-      state.accounts.push({ id: 'acc-make', name: 'Make', type: 'wallet', theme: 'make', balance: 0, last4: '0000' });
+    if (!getReceiptWallet()) {
+      state.accounts.push({ id: 'acc-make', name: 'Make', type: 'wallet', theme: 'make', balance: 0, syncRole: 'receipt', last4: '0000' });
     }
   }
   function setTransferDir(dir) {
@@ -4151,8 +4211,8 @@
     const today = getTodayStr();
     if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
 
-    if (fromAcc.theme === 'make') {
-      toAcc.balance = (Number(toAcc.balance) || 0) + amount;
+    if (fromAcc.syncRole === 'receipt') {
+      adjustAccountBalance(toAcc, amount);
       state.cashflow[currentMonth].push({
         id: 'c-tf-' + Date.now(), date: today,
         title: note || `โอนจาก ${fromAcc.name} ไป ${toAcc.name}`,
@@ -4161,8 +4221,8 @@
         linkedDebtId: '', linkedAccountId: toAcc.id, transferDir: 'out', transferAmount: amount
       });
       syncMakeWalletFromReceipt();
-    } else if (toAcc.theme === 'make') {
-      fromAcc.balance = (Number(fromAcc.balance) || 0) - amount;
+    } else if (toAcc.syncRole === 'receipt') {
+      adjustAccountBalance(fromAcc, -amount);
       state.cashflow[currentMonth].push({
         id: 'c-tf-' + Date.now(), date: today,
         title: note || `โอนจาก ${fromAcc.name} เข้า ${toAcc.name}`,
@@ -4172,8 +4232,9 @@
       });
       syncMakeWalletFromReceipt();
     } else {
-      fromAcc.balance = (Number(fromAcc.balance) || 0) - amount;
-      toAcc.balance = (Number(toAcc.balance) || 0) + amount;
+      adjustAccountBalance(fromAcc, -amount);
+      adjustAccountBalance(toAcc, amount);
+      syncMakeWalletFromReceipt();
     }
 
     persistState();
@@ -4185,7 +4246,7 @@
   function openTransferModal(defaultDir) {
     ensureMakeWallet();
     const sel = document.getElementById('transferAccountId');
-    const wallets = state.accounts.filter(a => a.type !== 'credit' && !/make/i.test(a.name || ''));
+    const wallets = state.accounts.filter(a => a.type !== 'credit' && a.syncRole !== 'receipt');
     if (!wallets.length) return showToast('ยังไม่มี Wallet อื่นในหน้า VAULT ให้ย้ายเงิน');
     sel.innerHTML = wallets.map(a =>
       `<option value="${a.id}">🏦 ${a.name} (คงเหลือ ${fmt(a.balance)})</option>`
