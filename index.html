@@ -919,9 +919,18 @@
           <label class="text-xs font-bold text-slate-600 block mb-1">ไปกระเป๋า (ปลายทาง)</label>
           <select id="vtToId" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900"></select>
         </div>
-        <div>
-          <label class="text-xs font-bold text-slate-600 block mb-1">จำนวนเงิน (฿)</label>
-          <input id="vtAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold num text-slate-900" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs font-bold text-slate-600 block mb-1">จำนวนเงิน (฿)</label>
+            <input id="vtAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-base font-extrabold num text-slate-900" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-600">วันที่โอน</label>
+              <span id="vtCyclePreview" class="text-[10px] font-bold text-teal-700 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5">รอบบิล -</span>
+            </div>
+            <input id="vtDate" type="date" required oninput="updateVaultTransferHint()" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-bold text-slate-900" />
+          </div>
         </div>
         <div>
           <label class="text-xs font-bold text-slate-600 block mb-1">หมายเหตุ (ไม่บังคับ)</label>
@@ -935,6 +944,25 @@
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-sm shadow">ยืนยันโอนเงิน</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Wallet Transaction History Modal -->
+  <div id="walletHistoryModal" class="modal-backdrop">
+    <div class="w-full max-w-lg rounded-3xl bg-white border border-slate-200 p-5 sm:p-6 shadow-2xl text-slate-900 max-h-[90vh] flex flex-col">
+      <div id="whCardHeader" class="rounded-2xl p-4 text-white relative overflow-hidden mb-4 shrink-0"></div>
+      <div class="grid grid-cols-3 gap-2 mb-3 shrink-0" id="whStats"></div>
+      <div class="flex items-center gap-1.5 mb-3 shrink-0">
+        <button type="button" id="whFilterAll" onclick="setWalletHistoryFilter('all')" class="px-3 py-1.5 rounded-full text-xs font-bold transition">ทั้งหมด</button>
+        <button type="button" id="whFilterIn" onclick="setWalletHistoryFilter('in')" class="px-3 py-1.5 rounded-full text-xs font-bold transition">รับเข้า</button>
+        <button type="button" id="whFilterOut" onclick="setWalletHistoryFilter('out')" class="px-3 py-1.5 rounded-full text-xs font-bold transition">จ่ายออก</button>
+        <span class="flex-1"></span>
+        <button type="button" onclick="closeModal('walletHistoryModal'); openVaultTransferModal();" class="px-3 py-1.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold inline-flex items-center gap-1"><i data-lucide="arrow-left-right" class="w-3 h-3"></i> โอนเงิน</button>
+      </div>
+      <div id="whList" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px] max-h-[42vh]"></div>
+      <div class="pt-3 mt-3 border-t border-slate-100 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('walletHistoryModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">ปิดหน้าต่าง</button>
+      </div>
     </div>
   </div>
 
@@ -1971,11 +1999,11 @@
         <section class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold uppercase tracking-widest text-slate-700 mono">MY WALLET CARDS (${state.accounts.length})</h2>
-            <span class="text-[11px] font-semibold text-slate-500">Make ยอดสะสม (ไม่รวม OT) • OT รวมเข้า SCB • กด ‹ › เพื่อสลับลำดับ</span>
+            <span class="text-[11px] font-semibold text-slate-500">แตะบัตรดูประวัติ • Make สะสม (ไม่รวม OT) • OT เข้า SCB</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${state.accounts.map((a, idx) => `
-              <div class="bank-card-3d card-theme-${a.theme} overflow-hidden">
+              <div class="bank-card-3d card-theme-${a.theme} overflow-hidden cursor-pointer" onclick="openWalletHistory('${a.id}')" title="แตะเพื่อดูประวัติการทำธุรกรรม">
                 ${getCardMascotSvg(a.theme)}
                 <div class="flex items-start justify-between relative z-10 gap-2">
                   <div class="min-w-0">
@@ -1983,8 +2011,8 @@
                     <div class="font-bold text-base text-white mt-0.5 truncate">${a.name}</div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="openEditAccount('${a.id}')" title="แก้ไข" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
-                    <button type="button" onclick="deleteAccount('${a.id}')" title="ลบ" class="p-1.5 rounded-lg bg-white/15 hover:bg-pink-500/70 text-white"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="event.stopPropagation(); openEditAccount('${a.id}')" title="แก้ไข" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="event.stopPropagation(); deleteAccount('${a.id}')" title="ลบ" class="p-1.5 rounded-lg bg-white/15 hover:bg-pink-500/70 text-white"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                   </div>
                 </div>
                 <div class="relative z-10 flex items-center justify-between my-3">
@@ -1997,8 +2025,8 @@
                     ${a.syncRole === 'receipt' ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">เดือนนี้ ${fmtSigned(Math.round(getReceiptNetWithoutOtForMonth(currentMonth)))}</div>` : (a.syncRole === 'ot' ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">OT รอบนี้ +${Math.round(getOtIncomeEnteringCycle(currentMonth).amount || 0).toLocaleString('th-TH')}</div>` : '')}
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="moveAccount('${a.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="ย้ายไปทางซ้าย" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
-                    <button type="button" onclick="moveAccount('${a.id}', 1)" ${idx === state.accounts.length - 1 ? 'disabled' : ''} title="ย้ายไปทางขวา" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="event.stopPropagation(); moveAccount('${a.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="ย้ายไปทางซ้าย" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="event.stopPropagation(); moveAccount('${a.id}', 1)" ${idx === state.accounts.length - 1 ? 'disabled' : ''} title="ย้ายไปทางขวา" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
                   </div>
                 </div>
               </div>
@@ -3908,9 +3936,219 @@
     if (existing && existing.syncRole === 'ot') {
       payload.baseBalance = Math.round(bal - getOtCumulativeUpTo(currentMonth));
     }
-    if (id) { const idx = state.accounts.findIndex(x => x.id === id); if (idx > -1) state.accounts[idx] = payload; }
-    else state.accounts.push(payload);
+    if (id) {
+      const idx = state.accounts.findIndex(x => x.id === id);
+      if (idx > -1) {
+        const prevBal = Number(existing?.balance) || 0;
+        const diff = Math.round((bal - prevBal) * 100) / 100;
+        if (Math.abs(diff) >= 0.01 && existing?.syncRole !== 'receipt') {
+          logWalletTx({
+            accountId: id,
+            date: getTodayStr(),
+            kind: diff >= 0 ? 'in' : 'out',
+            title: diff >= 0 ? 'ปรับยอดเพิ่ม (แก้ไขบัตร)' : 'ปรับยอดลด (แก้ไขบัตร)',
+            amount: Math.abs(diff),
+            note: `จาก ${fmtSigned(prevBal)} → ${fmtSigned(bal)}`
+          });
+        }
+        state.accounts[idx] = payload;
+      }
+    } else {
+      state.accounts.push(payload);
+      if (Math.abs(bal) >= 0.01) {
+        logWalletTx({
+          accountId: payload.id,
+          date: getTodayStr(),
+          kind: bal >= 0 ? 'in' : 'out',
+          title: 'ยอดเริ่มต้นบัตร',
+          amount: Math.abs(bal),
+          note: 'สร้างกระเป๋าใหม่'
+        });
+      }
+    }
     persistState(); closeModal('accountModal'); playSound('stamp'); showToast('Card saved'); renderCurrentWorld();
+  }
+  let activeWalletHistoryId = null;
+  let activeWalletHistoryFilter = 'all';
+  function logWalletTx({ accountId, date, kind, title, amount, note }) {
+    if (!Array.isArray(state.walletTxs)) state.walletTxs = [];
+    state.walletTxs.push({
+      id: 'wtx-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      accountId,
+      date: date || getTodayStr(),
+      kind: kind || 'in',
+      title: title || 'ธุรกรรม',
+      amount: Math.abs(Number(amount) || 0),
+      note: note || ''
+    });
+  }
+  function collectWalletHistory(acc) {
+    const list = [];
+    if (!acc) return list;
+
+    // 1. Direct logged wallet transactions (transfers & adjustments)
+    (state.walletTxs || []).forEach(tx => {
+      if (tx.accountId === acc.id) {
+        list.push({
+          date: tx.date || '',
+          title: tx.title || 'รายการโอน/ปรับยอด',
+          sub: tx.note || 'บันทึกใน VAULT',
+          kind: tx.kind === 'out' ? 'out' : 'in',
+          amount: Math.abs(Number(tx.amount) || 0),
+          badge: tx.kind === 'out' ? 'โอน/ลด' : 'รับ/เพิ่ม',
+          emoji: tx.kind === 'out' ? '↗️' : '↙️'
+        });
+      }
+    });
+
+    // 2. Receipt-linked wallet (Make): include all cashflow entries
+    if (acc.syncRole === 'receipt') {
+      Object.keys(state.cashflow || {}).forEach(ym => {
+        (state.cashflow[ym] || []).forEach(item => {
+          const isInc = item.type === 'income';
+          list.push({
+            date: item.date || `${ym}-01`,
+            title: item.title || 'รายการรายรับ–รายจ่าย',
+            sub: `${MONTH_LABELS[ym] || ym}${item.subCat ? ` · ${item.subCat}` : ''}${item.status === 'planned' ? ' · แพลน' : ''}`,
+            kind: isInc ? 'in' : 'out',
+            amount: Math.abs(Number(item.amount) || 0),
+            badge: item.status === 'planned' ? 'แพลน' : (isInc ? 'รายรับ' : 'รายจ่าย'),
+            emoji: item.emoji || (isInc ? '💰' : '🧾'),
+            isPlanned: item.status === 'planned'
+          });
+        });
+      });
+    }
+
+    // 3. OT-linked wallet (SCB): include OT payout cycles entering up to currentMonth
+    if (acc.syncRole === 'ot') {
+      const yms = Array.from(new Set([...Object.keys(state.cashflow || {}), ...MONTHS]))
+        .filter(ym => ym <= currentMonth)
+        .sort();
+      yms.forEach(ym => {
+        const otInfo = getOtIncomeEnteringCycle(ym);
+        if ((otInfo.amount || 0) > 0) {
+          list.push({
+            date: `${ym}-01`,
+            title: `เงิน OT รอบบิล ${MONTH_LABELS[ym] || ym}`,
+            sub: `จากเวร OT เดือน ${MONTH_LABELS[otInfo.workedYm] || otInfo.workedYm}`,
+            kind: 'in',
+            amount: Math.abs(Number(otInfo.amount) || 0),
+            badge: 'OT เข้าบัตร',
+            emoji: '🕒'
+          });
+        }
+      });
+    }
+
+    // Sort newest date first
+    list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return list;
+  }
+  function openWalletHistory(id) {
+    activeWalletHistoryId = id;
+    activeWalletHistoryFilter = 'all';
+    renderWalletHistory();
+    openModal('walletHistoryModal');
+    if (window.lucide) lucide.createIcons();
+    playSound('tick');
+  }
+  function setWalletHistoryFilter(f) {
+    activeWalletHistoryFilter = f;
+    renderWalletHistory();
+    playSound('tick');
+  }
+  function renderWalletHistory() {
+    const acc = state.accounts.find(a => a.id === activeWalletHistoryId);
+    if (!acc) return;
+
+    const header = document.getElementById('whCardHeader');
+    header.className = `rounded-2xl p-4 text-white relative overflow-hidden mb-4 shrink-0 card-theme-${acc.theme}`;
+    const roleTag = acc.syncRole === 'receipt'
+      ? `ซิงค์ RECEIPT (ไม่รวม OT)`
+      : (acc.syncRole === 'ot' ? `รวม OT เข้าบัตรนี้` : `${acc.type.toUpperCase()}`);
+    header.innerHTML = `
+      ${getCardMascotSvg(acc.theme)}
+      <div class="relative z-10 flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold uppercase tracking-widest text-white/80">${roleTag} • •••• ${acc.last4 || '0000'}</div>
+          <div class="text-lg font-extrabold truncate mt-0.5">${acc.name}</div>
+        </div>
+        <button type="button" onclick="closeModal('walletHistoryModal')" class="p-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="relative z-10 mt-3 flex items-end justify-between gap-2">
+        <div>
+          <div class="text-[10px] text-white/75 font-semibold">ยอดคงเหลือปัจจุบัน</div>
+          <div class="text-2xl font-extrabold num leading-tight">${fmtSigned(acc.balance)}</div>
+        </div>
+        <button type="button" onclick="closeModal('walletHistoryModal'); openEditAccount('${acc.id}');" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-[11px] font-bold text-white inline-flex items-center gap-1">แก้ไขบัตร</button>
+      </div>
+    `;
+
+    const allRows = collectWalletHistory(acc);
+    const actualRows = allRows.filter(r => !r.isPlanned);
+    const totalIn = actualRows.filter(r => r.kind === 'in').reduce((s, r) => s + r.amount, 0);
+    const totalOut = actualRows.filter(r => r.kind === 'out').reduce((s, r) => s + r.amount, 0);
+
+    document.getElementById('whStats').innerHTML = `
+      <div class="rounded-xl bg-teal-50 border border-teal-100 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold text-teal-700">รับเข้า</div>
+        <div class="text-xs font-extrabold num text-teal-900 mt-0.5">+${Math.round(totalIn).toLocaleString('th-TH')}</div>
+      </div>
+      <div class="rounded-xl bg-rose-50 border border-rose-100 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold text-rose-700">จ่ายออก</div>
+        <div class="text-xs font-extrabold num text-rose-900 mt-0.5">-${Math.round(totalOut).toLocaleString('th-TH')}</div>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-center">
+        <div class="text-[10px] font-bold text-slate-600">รายการ</div>
+        <div class="text-xs font-extrabold num text-slate-900 mt-0.5">${allRows.length}</div>
+      </div>
+    `;
+
+    const setBtn = (id, active, activeCls) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.className = active
+        ? `px-3 py-1.5 rounded-full text-xs font-bold transition ${activeCls}`
+        : `px-3 py-1.5 rounded-full text-xs font-bold transition bg-slate-100 text-slate-600 hover:bg-slate-200`;
+    };
+    setBtn('whFilterAll', activeWalletHistoryFilter === 'all', 'bg-slate-900 text-white');
+    setBtn('whFilterIn', activeWalletHistoryFilter === 'in', 'bg-teal-600 text-white');
+    setBtn('whFilterOut', activeWalletHistoryFilter === 'out', 'bg-rose-600 text-white');
+
+    const filtered = allRows.filter(r => activeWalletHistoryFilter === 'all' ? true : r.kind === activeWalletHistoryFilter);
+    const listEl = document.getElementById('whList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="h-36 rounded-2xl border border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-center p-4">
+          <div class="text-2xl mb-1">🧾</div>
+          <div class="text-xs font-bold text-slate-600">ยังไม่มีประวัติธุรกรรมของบัตรนี้</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">เมื่อโอนเงินหรือปรับยอด ระบบจะบันทึกให้อัตโนมัติ</div>
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = filtered.map(r => {
+        const dt = r.date ? r.date.split('-').reverse().slice(0, 2).join('/') : '-';
+        const amtCls = r.isPlanned ? 'text-slate-400' : (r.kind === 'in' ? 'text-teal-700' : 'text-rose-700');
+        const sign = r.kind === 'in' ? '+' : '-';
+        return `
+          <div class="flex items-center justify-between gap-3 rounded-2xl border ${r.isPlanned ? 'border-dashed border-slate-200 bg-slate-50/70' : 'border-slate-200 bg-white'} px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-base shrink-0">${r.emoji}</div>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${r.title}</div>
+                <div class="text-[10px] font-semibold text-slate-500 truncate mt-0.5">${dt} · ${r.sub}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-extrabold num ${amtCls}">${sign}${fmt(r.amount)}</div>
+              <div class="text-[9px] font-bold mt-0.5 ${r.isPlanned ? 'text-amber-600' : 'text-slate-400'}">${r.badge}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    if (window.lucide) lucide.createIcons();
   }
   function deleteAccount(id) { state.accounts = state.accounts.filter(a => a.id !== id); persistState(); playSound('tear'); renderCurrentWorld(); }
 
@@ -4223,6 +4461,18 @@
     if (!hint) return;
     if ((fromAcc && fromAcc.theme === 'make') || (toAcc && toAcc.theme === 'make')) hint.classList.remove('hidden');
     else hint.classList.add('hidden');
+    const cycleEl = document.getElementById('vtCyclePreview');
+    const dtVal = document.getElementById('vtDate')?.value || getTodayStr();
+    if (cycleEl) {
+      const cy = getCycleYmFromDate(dtVal);
+      cycleEl.textContent = `รอบบิล ${MONTH_LABELS[cy] || cy}`;
+    }
+  }
+  function getCycleYmFromDate(dateStr) {
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return currentMonth;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const baseYm = `${y}-${String(m).padStart(2, '0')}`;
+    return d >= 28 ? addMonths(baseYm, 1) : baseYm;
   }
   function openVaultTransferModal() {
     if ((state.accounts || []).length < 2) { showToast('ต้องมีอย่างน้อย 2 Wallet เพื่อโอนเงิน'); return; }
@@ -4237,6 +4487,8 @@
     toSel.onchange = updateVaultTransferHint;
     document.getElementById('vtAmount').value = '';
     document.getElementById('vtNote').value = '';
+    const vtDateEl = document.getElementById('vtDate');
+    if (vtDateEl) vtDateEl.value = getTodayStr();
     updateVaultTransferHint();
     openModal('vaultTransferModal');
   }
@@ -4261,39 +4513,44 @@
     const toAcc = state.accounts.find(a => a.id === toId);
     if (!fromAcc || !toAcc) return;
 
-    const today = getTodayStr();
-    if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
+    const txDate = document.getElementById('vtDate')?.value || getTodayStr();
+    const targetYm = getCycleYmFromDate(txDate);
+    if (!state.cashflow[targetYm]) state.cashflow[targetYm] = [];
 
     if (fromAcc.syncRole === 'receipt') {
       adjustAccountBalance(toAcc, amount);
-      state.cashflow[currentMonth].push({
-        id: 'c-tf-' + Date.now(), date: today,
+      state.cashflow[targetYm].push({
+        id: 'c-tf-' + Date.now(), date: txDate,
         title: note || `โอนจาก ${fromAcc.name} ไป ${toAcc.name}`,
         type: 'fixed', amount, emoji: '↗️', status: 'actual',
         mainCat: 'Transfer / Save', subCat: `โอนไป ${toAcc.name}`,
         linkedDebtId: '', linkedAccountId: toAcc.id, transferDir: 'out', transferAmount: amount
       });
+      logWalletTx({ accountId: toAcc.id, date: txDate, kind: 'in', title: note || `รับโอนจาก ${fromAcc.name}`, amount, note: `โอนเข้าจาก ${fromAcc.name} · รอบบิล ${MONTH_LABELS[targetYm] || targetYm}` });
       syncMakeWalletFromReceipt();
     } else if (toAcc.syncRole === 'receipt') {
       adjustAccountBalance(fromAcc, -amount);
-      state.cashflow[currentMonth].push({
-        id: 'c-tf-' + Date.now(), date: today,
+      state.cashflow[targetYm].push({
+        id: 'c-tf-' + Date.now(), date: txDate,
         title: note || `โอนจาก ${fromAcc.name} เข้า ${toAcc.name}`,
         type: 'income', amount, emoji: '↙️', status: 'actual',
         mainCat: 'Transfer / Save', subCat: `รับจาก ${fromAcc.name}`,
         linkedDebtId: '', linkedAccountId: fromAcc.id, transferDir: 'in', transferAmount: amount
       });
+      logWalletTx({ accountId: fromAcc.id, date: txDate, kind: 'out', title: note || `โอนออกไปยัง ${toAcc.name}`, amount, note: `โอนไป ${toAcc.name} · รอบบิล ${MONTH_LABELS[targetYm] || targetYm}` });
       syncMakeWalletFromReceipt();
     } else {
       adjustAccountBalance(fromAcc, -amount);
       adjustAccountBalance(toAcc, amount);
+      logWalletTx({ accountId: fromAcc.id, date: txDate, kind: 'out', title: note || `โอนออกไปยัง ${toAcc.name}`, amount, note: `โอนไป ${toAcc.name}` });
+      logWalletTx({ accountId: toAcc.id, date: txDate, kind: 'in', title: note || `รับโอนจาก ${fromAcc.name}`, amount, note: `โอนเข้าจาก ${fromAcc.name}` });
       syncMakeWalletFromReceipt();
     }
 
     persistState();
     closeModal('vaultTransferModal');
     playSound('stamp');
-    showToast(`โอน ${fmt(amount)} จาก ${fromAcc.name} → ${toAcc.name} แล้ว!`);
+    showToast(`โอน ${fmt(amount)} จาก ${fromAcc.name} → ${toAcc.name} (${MONTH_LABELS[targetYm] || targetYm}) แล้ว!`);
     renderCurrentWorld();
   }
   function openTransferModal(defaultDir) {
