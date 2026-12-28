@@ -103,6 +103,11 @@
     .card-theme-credit { background: linear-gradient(135deg, #1E1B4B 0%, #4C1D95 50%, #BE185D 100%); }
     .card-theme-slate { background: linear-gradient(135deg, #0F172A 0%, #334155 60%, #475569 100%); }
     .card-theme-dime { background: linear-gradient(135deg, #022C22 0%, #059669 48%, #34D399 100%); }
+    .card-theme-shopee { background: linear-gradient(135deg, #C2410C 0%, #EE4D2D 52%, #FF7A45 100%); }
+    .card-theme-amber { background: linear-gradient(135deg, #92400E 0%, #D97706 55%, #F59E0B 100%); }
+    .card-theme-ocean { background: linear-gradient(135deg, #0369A1 0%, #0EA5E9 55%, #38BDF8 100%); }
+    .card-theme-rose { background: linear-gradient(135deg, #9D174D 0%, #E11D48 52%, #FB7185 100%); }
+    .card-theme-matcha { background: linear-gradient(135deg, #365314 0%, #4D7C0F 55%, #84CC16 100%); }
     .chip-icon {
       width: 34px;
       height: 24px;
@@ -683,6 +688,11 @@
               <option value="make">Make Cyan-Blue</option>
               <option value="dime">Dime! Emerald-Mint</option>
               <option value="credit">Credit Berry-Indigo</option>
+              <option value="shopee">Shopee Sunset Orange</option>
+              <option value="amber">Gold Amber (เหลืองทอง)</option>
+              <option value="ocean">Ocean Sky (ฟ้าสด)</option>
+              <option value="rose">Rose Sakura (ชมพูโรส)</option>
+              <option value="matcha">Sage Matcha (เขียวมัทฉะ)</option>
               <option value="slate">Matte Slate</option>
             </select>
           </div>
@@ -1814,6 +1824,49 @@
           <polygon points="245,115 320,165 320,75" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.2"/>
           <line x1="0" y1="150" x2="175" y2="0" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1.2"/>
           <line x1="25" y1="200" x2="225" y2="0" stroke="#A7F3D0" stroke-opacity="0.09" stroke-width="1.2"/>
+        </svg>`;
+      case 'shopee':
+        return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
+          <path d="M-15 165 C55 110, 125 180, 215 110 C265 72, 300 80, 340 48 L340 220 L-15 220 Z" fill="#FFFFFF" fill-opacity="0.11"/>
+          <path d="M160 -15 L235 -15 L145 215 L70 215 Z" fill="#FFFFFF" fill-opacity="0.08"/>
+          <circle cx="272" cy="52" r="54" stroke="#FFEDD5" stroke-opacity="0.22" stroke-width="1.6"/>
+          <circle cx="272" cy="52" r="34" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4"/>
+          <path d="M262 32 L248 56 H262 L256 76 L276 48 H262 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+          <circle cx="48" cy="36" r="3" fill="#FFEDD5" fill-opacity="0.45"/>
+          <circle cx="68" cy="24" r="1.8" fill="#FFFFFF" fill-opacity="0.4"/>
+        </svg>`;
+      case 'amber':
+        return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
+          <circle cx="290" cy="20" r="120" stroke="#FEF3C7" stroke-opacity="0.16" stroke-width="1.5"/>
+          <circle cx="290" cy="20" r="92" stroke="#FFFFFF" stroke-opacity="0.13" stroke-width="1.5"/>
+          <circle cx="290" cy="20" r="64" fill="#FDE68A" fill-opacity="0.12"/>
+          <path d="M-20 140 Q140 80 340 165 L340 220 L-20 220 Z" fill="#FFFFFF" fill-opacity="0.09"/>
+          <path d="M-20 168 Q160 118 340 185" stroke="#FEF3C7" stroke-opacity="0.22" stroke-width="1.5"/>
+        </svg>`;
+      case 'ocean':
+        return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
+          <path d="M-20 130 C50 90, 120 160, 200 118 C260 88, 300 115, 340 90 L340 220 L-20 220 Z" fill="#E0F2FE" fill-opacity="0.15"/>
+          <path d="M-20 156 C65 118, 145 180, 235 138 C285 115, 315 128, 340 115 L340 220 L-20 220 Z" fill="#FFFFFF" fill-opacity="0.12"/>
+          <circle cx="255" cy="48" r="42" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.4"/>
+          <circle cx="215" cy="36" r="18" fill="#E0F2FE" fill-opacity="0.10"/>
+          <circle cx="295" cy="78" r="10" fill="#FFFFFF" fill-opacity="0.14"/>
+        </svg>`;
+      case 'rose':
+        return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
+          <path d="M90 -20 C165 40, 130 120, 230 165 C280 188, 315 178, 340 158 L340 -20 Z" fill="#FFE4E6" fill-opacity="0.12"/>
+          <path d="M0 150 Q145 75 320 140" stroke="#FFE4E6" stroke-opacity="0.24" stroke-width="1.5"/>
+          <path d="M0 172 Q155 100 320 162" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.2"/>
+          <circle cx="252" cy="52" r="24" fill="#FECDD3" fill-opacity="0.16"/>
+          <circle cx="282" cy="76" r="14" fill="#FFFFFF" fill-opacity="0.12"/>
+          <circle cx="218" cy="138" r="3" fill="#FFE4E6" fill-opacity="0.5"/>
+          <circle cx="272" cy="146" r="2" fill="#FFFFFF" fill-opacity="0.45"/>
+        </svg>`;
+      case 'matcha':
+        return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
+          <path d="M-20 148 C65 100, 150 172, 240 112 C285 82, 315 92, 340 72 L340 220 L-20 220 Z" fill="#ECFCCB" fill-opacity="0.15"/>
+          <path d="M-20 176 C75 132, 165 190, 265 135 C300 116, 325 118, 340 105 L340 220 L-20 220 Z" fill="#FFFFFF" fill-opacity="0.10"/>
+          <ellipse cx="265" cy="56" rx="54" ry="26" transform="rotate(-24 265 56)" stroke="#ECFCCB" stroke-opacity="0.22" stroke-width="1.5"/>
+          <ellipse cx="265" cy="56" rx="34" ry="15" transform="rotate(-24 265 56)" fill="#D9F99D" fill-opacity="0.12"/>
         </svg>`;
       case 'credit':
         return `<svg class="pointer-events-none absolute inset-0 w-full h-full" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" fill="none">
