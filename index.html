@@ -974,17 +974,25 @@
       <div class="flex-1 overflow-y-auto p-5 space-y-4">
         <div id="mdStats" class="grid grid-cols-3 gap-2.5"></div>
         <div class="pop-card-sm bg-slate-50 p-4">
-          <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div>
               <div class="mono text-[10px] font-extrabold text-pink-600">MEMBER OVERVIEW</div>
-              <h4 id="mdChartTitle" class="font-extrabold text-sm text-slate-900">เทียบ ออกก่อน vs ส่วนที่ต้องจ่าย</h4>
+              <h4 id="mdChartTitle" class="font-extrabold text-sm text-slate-900">ภาพรวมรายปี ออกก่อน vs ต้องจ่าย</h4>
             </div>
-            <div class="inline-flex gap-1">
-              <button type="button" id="mdScopeMonth" onclick="setMemberDetailScope('month')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-slate-900">เดือนนี้</button>
-              <button type="button" id="mdScopeAll" onclick="setMemberDetailScope('all')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-slate-900">ทุกเดือน</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex items-center gap-1 rounded-full border-2 border-slate-900 bg-white px-1.5 py-0.5">
+                <button type="button" onclick="shiftMemberDetailYear(-1)" class="px-1 text-xs font-extrabold hover:text-pink-600">‹</button>
+                <span id="mdYearLabel" class="mono text-xs font-extrabold px-1">2026</span>
+                <button type="button" onclick="shiftMemberDetailYear(1)" class="px-1 text-xs font-extrabold hover:text-pink-600">›</button>
+              </div>
+              <div class="inline-flex gap-1">
+                <button type="button" id="mdScopeMonth" onclick="setMemberDetailScope('month')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-slate-900">เดือนนี้</button>
+                <button type="button" id="mdScopeYear" onclick="setMemberDetailScope('year')" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-slate-900">รายปี</button>
+              </div>
             </div>
           </div>
-          <div class="h-44 relative"><canvas id="memberDetailChart"></canvas></div>
+          <div class="h-48 relative"><canvas id="memberDetailChart"></canvas></div>
+          <div id="mdYearTotals" class="mt-2.5 pt-2 border-t-2 border-dashed border-slate-300 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-extrabold"></div>
         </div>
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
@@ -3170,16 +3178,24 @@
   }
 
   let activeMemberDetailName = null;
+  let activeMemberDetailYear = new Date().getFullYear();
   let activeMemberDetailScope = 'month';
   let activeMemberDetailTab = 'all';
   let memberDetailChartInstance = null;
   function openMemberDetail(name) {
     activeMemberDetailName = name;
+    activeMemberDetailYear = Number((currentMonth || '').slice(0, 4)) || new Date().getFullYear();
     activeMemberDetailScope = 'month';
     activeMemberDetailTab = 'all';
     renderMemberDetail();
     openModal('memberDetailModal');
     if (window.lucide) lucide.createIcons();
+    playSound('tick');
+  }
+  function shiftMemberDetailYear(delta) {
+    activeMemberDetailYear += delta;
+    activeMemberDetailScope = 'year';
+    renderMemberDetail();
     playSound('tick');
   }
   function setMemberDetailScope(scope) {
@@ -3197,9 +3213,10 @@
     if (!m) return;
 
     const allMonths = Object.keys(state.meals || {}).sort();
+    const yearMonths = allMonths.filter(ym => ym.startsWith(`${activeMemberDetailYear}-`));
     const mealsForScope = (activeMemberDetailScope === 'month'
       ? (getMeals(currentMonth) || []).map(x => ({ ...x, _ym: currentMonth }))
-      : allMonths.flatMap(ym => (getMeals(ym) || []).map(x => ({ ...x, _ym: ym })))
+      : yearMonths.flatMap(ym => (getMeals(ym) || []).map(x => ({ ...x, _ym: ym })))
     ).sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
 
     const touched = mealsForScope.filter(b => b.paidBy === m.name || (Array.isArray(b.people) && b.people.includes(m.name)));
@@ -3225,7 +3242,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <span class="px-3 py-0.5 rounded-full text-xs font-extrabold border-2 border-slate-900" style="background:${m.color}; color:${m.color === '#EAB308' ? '#0F172A' : '#FFFFFF'}">${m.name}</span>
-            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-900 text-[10px] font-extrabold">${activeMemberDetailScope === 'month' ? (MONTH_LABELS[currentMonth] || currentMonth) : 'ทุกเดือน'}</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-slate-900 text-[10px] font-extrabold">${activeMemberDetailScope === 'month' ? (MONTH_LABELS[currentMonth] || currentMonth) : `ปี ${activeMemberDetailYear}`}</span>
             ${missingCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-extrabold">ยังไม่ใส่ยอด ${missingCount}</span>` : ''}
           </div>
           <div class="mt-2 flex flex-wrap items-baseline gap-2">
@@ -3257,7 +3274,7 @@
       if (b) b.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold border-2 border-slate-900 ${active ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`;
     };
     setScopeBtn('mdScopeMonth', activeMemberDetailScope === 'month');
-    setScopeBtn('mdScopeAll', activeMemberDetailScope === 'all');
+    setScopeBtn('mdScopeYear', activeMemberDetailScope === 'year');
 
     const setTabBtn = (id, active, activeCls) => {
       const b = document.getElementById(id);
@@ -3267,14 +3284,32 @@
     setTabBtn('mdTabFront', activeMemberDetailTab === 'fronted', 'bg-emerald-600 text-white');
     setTabBtn('mdTabShare', activeMemberDetailTab === 'shared', 'bg-pink-600 text-white');
 
-    // Monthly bar chart comparing fronted vs share for this member
-    const chartMonths = activeMemberDetailScope === 'month' ? [currentMonth] : allMonths.filter(ym => (getMeals(ym) || []).length > 0);
-    const chartLabels = chartMonths.map(ym => MONTH_LABELS[ym] || ym);
-    const arrFront = chartMonths.map(ym => (getMeals(ym) || []).reduce((s, b) => s + ((Number(b.amount) > 0 && b.paidBy === m.name) ? Number(b.amount) : 0), 0));
-    const arrShare = chartMonths.map(ym => (getMeals(ym) || []).reduce((s, b) => s + ((Number(b.amount) > 0 && Array.isArray(b.people) && b.people.includes(m.name) && b.people.length > 0) ? (Number(b.amount) / b.people.length) : 0), 0));
-    document.getElementById('mdChartTitle').textContent = activeMemberDetailScope === 'month'
-      ? `ออกก่อน vs ต้องจ่าย (${MONTH_LABELS[currentMonth] || currentMonth})`
-      : 'ออกก่อน vs ต้องจ่าย (เปรียบเทียบรายเดือน)';
+    // Full 12-month annual bar chart for activeMemberDetailYear
+    document.getElementById('mdYearLabel').textContent = String(activeMemberDetailYear);
+    const chartLabels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const arrFront = Array(12).fill(0);
+    const arrShare = Array(12).fill(0);
+    for (let mi = 0; mi < 12; mi++) {
+      const ym = `${activeMemberDetailYear}-${String(mi + 1).padStart(2, '0')}`;
+      (getMeals(ym) || []).forEach(b => {
+        const amt = Number(b.amount) || 0;
+        if (amt <= 0) return;
+        if (b.paidBy === m.name) arrFront[mi] += amt;
+        if (Array.isArray(b.people) && b.people.includes(m.name) && b.people.length > 0) arrShare[mi] += amt / b.people.length;
+      });
+    }
+    const yFront = arrFront.reduce((a, b) => a + b, 0);
+    const yShare = arrShare.reduce((a, b) => a + b, 0);
+    const yNet = Math.round(yFront - yShare);
+    const ytEl = document.getElementById('mdYearTotals');
+    if (ytEl) {
+      ytEl.innerHTML = `
+        <span class="text-emerald-700">ออกก่อนทั้งปี: ${fmt(yFront)}</span>
+        <span class="text-pink-700">ต้องจ่ายทั้งปี: ${fmt(yShare)}</span>
+        <span class="${yNet >= 0 ? 'text-emerald-700' : 'text-rose-700'}">สุทธิทั้งปี: ${yNet >= 0 ? '+' : '-'}${fmt(Math.abs(yNet))}</span>
+      `;
+    }
+    document.getElementById('mdChartTitle').textContent = `ภาพรวมปี ${activeMemberDetailYear} (ออกก่อน vs ต้องจ่าย)`;
 
     const canvas = document.getElementById('memberDetailChart');
     if (memberDetailChartInstance) {
