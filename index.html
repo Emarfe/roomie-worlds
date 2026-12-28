@@ -1351,7 +1351,28 @@
 
   let charts = {};
   let activeWorld = 'vault';
-  let currentMonth = '2026-12';
+  function clampMonthYm(ym) {
+    if (MONTHS.includes(ym)) return ym;
+    return ym < MONTHS[0] ? MONTHS[0] : MONTHS[MONTHS.length - 1];
+  }
+  function getRealCalendarYm() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function getCurrentCycleYmInit() {
+    const d = new Date();
+    const baseYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    if (d.getDate() >= 28) {
+      const [y, m] = baseYm.split('-').map(Number);
+      const nd = new Date(y, m, 1);
+      return `${nd.getFullYear()}-${String(nd.getMonth() + 1).padStart(2, '0')}`;
+    }
+    return baseYm;
+  }
+  const isCalendarWorld = w => w === 'quest' || w === 'cafe';
+  let billingMonth = clampMonthYm(getCurrentCycleYmInit());
+  let calendarMonth = clampMonthYm(getRealCalendarYm());
+  let currentMonth = billingMonth;
   let soundOn = true;
   let friendFilter = 'ALL';
   let fixedTorn = false;
@@ -1622,7 +1643,10 @@
   function destroyCharts() { Object.values(charts).forEach(ch => { try { ch.destroy(); } catch (e) {} }); charts = {}; }
 
   function switchWorld(world) {
+    if (isCalendarWorld(activeWorld)) calendarMonth = currentMonth;
+    else billingMonth = currentMonth;
     activeWorld = world;
+    currentMonth = isCalendarWorld(world) ? calendarMonth : billingMonth;
     document.body.setAttribute('data-world', world);
     const meta = WORLD_META[world];
     const badge = document.getElementById('worldTagBadge');
@@ -1646,6 +1670,8 @@
   function shiftMonth(delta) {
     const idx = MONTHS.indexOf(currentMonth);
     currentMonth = MONTHS[Math.max(0, Math.min(MONTHS.length - 1, idx + delta))];
+    if (isCalendarWorld(activeWorld)) calendarMonth = currentMonth;
+    else billingMonth = currentMonth;
     document.getElementById('currentMonthLabel').textContent = MONTH_LABELS[currentMonth];
     playSound('tick');
     renderCurrentWorld();
@@ -1675,11 +1701,27 @@
     const totalExp = items.filter(i => i.type !== 'income').reduce((s, i) => s + i.amount, 0);
     return totalIncome - totalExp;
   }
+  const TH_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  function fmtThaiShortDate(d) {
+    return `${d.getDate()} ${TH_MONTHS_SHORT[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`;
+  }
+  function getCurrentCycleYm() {
+    const d = new Date();
+    const baseYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return d.getDate() >= 28 ? addMonths(baseYm, 1) : baseYm;
+  }
+  function getReceiptCumulativeNetUpTo(targetYm) {
+    const allYms = Array.from(new Set([
+      ...Object.keys(state.cashflow || {}),
+      targetYm
+    ])).filter(ym => ym <= targetYm).sort();
+    return allYms.reduce((sum, ym) => sum + getReceiptNetForMonth(ym), 0);
+  }
   function syncMakeWalletFromReceipt() {
     ensureMakeWallet();
     const makeAcc = state.accounts.find(a => /make/i.test(a.name || ''));
     if (makeAcc) {
-      makeAcc.balance = Math.round(getReceiptNetForMonth(currentMonth));
+      makeAcc.balance = Math.round(getReceiptCumulativeNetUpTo(currentMonth));
     }
   }
   function getCardMascotSvg(theme) {
@@ -1799,8 +1841,13 @@
               </svg>
             </button>
             <div>
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold mono mb-3">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> NET WORTH VAULT · ${MONTH_LABELS[currentMonth]}
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-blue-700 text-xs font-bold mono">
+                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> NET WORTH VAULT · รอบบิล ${MONTH_LABELS[currentMonth]}
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold">
+                  <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> วันนี้ ${fmtThaiShortDate(new Date())} → รอบบิล ${MONTH_LABELS[getCurrentCycleYm()] || getCurrentCycleYm()}
+                </div>
               </div>
               <h1 class="text-3xl sm:text-5xl font-extrabold num tracking-tight text-slate-900">${fmtSigned(netWorth)}</h1>
               <p class="text-slate-600 text-sm mt-2">Assets <span class="text-emerald-700 font-bold num">${fmt(assets)}</span> • Debt Deck <span class="text-pink-700 font-bold num">-${fmt(totalDebt)}</span> • ${state.accounts.length} Cards</p>
@@ -1822,7 +1869,7 @@
         <section class="space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-sm font-bold uppercase tracking-widest text-slate-700 mono">MY WALLET CARDS (${state.accounts.length})</h2>
-            <span class="text-[11px] font-semibold text-slate-500">กดปุ่ม ‹ › บนการ์ดเพื่อสลับลำดับ</span>
+            <span class="text-[11px] font-semibold text-slate-500">Make แสดงยอดสะสมรวมถึงรอบบิลที่เลือก • กด ‹ › เพื่อสลับลำดับ</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             ${state.accounts.map((a, idx) => `
@@ -1830,7 +1877,7 @@
                 ${getCardMascotSvg(a.theme)}
                 <div class="flex items-start justify-between relative z-10 gap-2">
                   <div class="min-w-0">
-                    <div class="text-[10px] uppercase tracking-[0.18em] text-white/75 font-bold">${a.type}</div>
+                    <div class="text-[10px] uppercase tracking-[0.18em] text-white/75 font-bold">${a.type}${/make/i.test(a.name || '') ? ` · สะสมถึง ${MONTH_LABELS[currentMonth]}` : ''}</div>
                     <div class="font-bold text-base text-white mt-0.5 truncate">${a.name}</div>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
@@ -1843,7 +1890,10 @@
                   <span class="mono text-xs tracking-widest text-white/80">•••• ${a.last4 || '0000'}</span>
                 </div>
                 <div class="relative z-10 flex items-end justify-between gap-2">
-                  <div class="text-2xl font-extrabold num text-white tracking-tight">${fmtSigned(a.balance)}</div>
+                  <div class="min-w-0">
+                    <div class="text-2xl font-extrabold num text-white tracking-tight leading-tight">${fmtSigned(a.balance)}</div>
+                    ${/make/i.test(a.name || '') ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold text-white/95 num">เดือนนี้ ${fmtSigned(Math.round(getReceiptNetForMonth(currentMonth)))}</div>` : ''}
+                  </div>
                   <div class="flex items-center gap-1 shrink-0">
                     <button type="button" onclick="moveAccount('${a.id}', -1)" ${idx === 0 ? 'disabled' : ''} title="ย้ายไปทางซ้าย" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
                     <button type="button" onclick="moveAccount('${a.id}', 1)" ${idx === state.accounts.length - 1 ? 'disabled' : ''} title="ย้ายไปทางขวา" class="p-1 rounded-md bg-white/20 hover:bg-white/35 text-white disabled:opacity-30 disabled:cursor-not-allowed transition"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
@@ -4615,7 +4665,7 @@
     renderCurrentWorld();
   }
   function deleteOtShift(id) { state.otShifts = state.otShifts.filter(s => s.id !== id); persistState(); playSound('tear'); renderCurrentWorld(); }
-  function jumpToOtCycle(targetYm) { if (MONTHS.includes(targetYm)) currentMonth = targetYm; switchWorld('receipt'); }
+  function jumpToOtCycle(targetYm) { if (MONTHS.includes(targetYm)) { billingMonth = targetYm; if (!isCalendarWorld(activeWorld)) currentMonth = targetYm; } switchWorld('receipt'); }
 
   // 05 DEBT DECK handlers
   function openNewDebt() {
