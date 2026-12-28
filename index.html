@@ -1933,7 +1933,7 @@
     const roomDuesEach = state.room.duesPerPerson || 3000;
     const roomPaidMap = getRoomPaidMap(currentMonth);
     const roomCollected = roomMembers.filter(m => roomPaidMap[m.name]).length * roomDuesEach;
-    const roomRollover = state.room.rolloverFund[currentMonth] ?? 0;
+    const roomRollover = getRoomRolloverIn(currentMonth);
     const roomTotalBills = getRoomBills(currentMonth).reduce((s, b) => s + b.amount, 0);
     const roomBalance = roomRollover + roomCollected - roomTotalBills;
     let mealTotalMonth = 0;
@@ -2797,6 +2797,24 @@
     renderCurrentWorld();
   }
 
+  function getRoomRolloverIn(ym, depth = 0) {
+    if (state.room.rolloverFund && typeof state.room.rolloverFund[ym] === 'number') {
+      return state.room.rolloverFund[ym];
+    }
+    if (depth > 24) return 0;
+    const prevYm = addMonths(ym, -1);
+    const hasPrevData = (state.room.bills && Array.isArray(state.room.bills[prevYm]) && state.room.bills[prevYm].length > 0)
+      || (state.room.paidMembers && state.room.paidMembers[prevYm])
+      || (state.room.rolloverFund && typeof state.room.rolloverFund[prevYm] === 'number');
+    if (!hasPrevData) return 0;
+    const prevRoll = getRoomRolloverIn(prevYm, depth + 1);
+    const prevMembers = getRoomMembers();
+    const prevDues = state.room.duesPerPerson || 3000;
+    const prevPaidMap = getRoomPaidMap(prevYm);
+    const prevCollected = prevMembers.filter(m => prevPaidMap[m.name]).length * prevDues;
+    const prevBills = (state.room.bills && Array.isArray(state.room.bills[prevYm]) ? state.room.bills[prevYm] : []).reduce((s, b) => s + b.amount, 0);
+    return prevRoll + prevCollected - prevBills;
+  }
   function renderBlueprint(el) {
     const members = getRoomMembers();
     const duesEach = state.room.duesPerPerson || 3000;
@@ -2805,7 +2823,7 @@
     const collected = paidCount * duesEach;
     const targetFund = members.length * duesEach;
     const fundPct = targetFund > 0 ? Math.min(100, Math.round((collected / targetFund) * 100)) : 0;
-    const rolloverIn = state.room.rolloverFund[currentMonth] ?? 0;
+    const rolloverIn = getRoomRolloverIn(currentMonth);
 
     const bills = getRoomBills(currentMonth);
     const totalBills = bills.reduce((s, b) => s + b.amount, 0);
@@ -2916,7 +2934,7 @@
             <div class="text-2xl font-extrabold num text-slate-800 mt-1">${fmt(pendingBills)}</div>
           </div>
           <div class="meter-tile !border-t-indigo-600 p-4">
-            <div class="mono text-[10px] font-bold text-indigo-700">CARRY_OVER</div>
+            <div class="mono text-[10px] font-bold text-indigo-700">CARRY_OVER (ยกไปเดือนหน้า)</div>
             <div class="text-2xl font-extrabold num ${remainingCarry >= 0 ? 'text-indigo-700' : 'text-rose-700'} mt-1">${fmtSigned(remainingCarry)}</div>
           </div>
         </section>
@@ -2952,7 +2970,7 @@
           <div class="lg:col-span-5 space-y-5">
             <div class="lobby-plaque p-5 flex items-center justify-between">
               <div>
-                <div class="mono text-[10px] font-bold text-slate-500">ROLLOVER BALANCE</div>
+                <div class="mono text-[10px] font-bold text-slate-500">ROLLOVER BALANCE (ยกมาจากเดือนก่อน)</div>
                 <div class="text-2xl font-extrabold num text-slate-900 mt-0.5">${fmt(rolloverIn)}</div>
               </div>
               <div class="flex gap-2">
@@ -4735,7 +4753,7 @@
     }
     persistState(); closeModal('roomModal'); e.target.reset(); renderRoomEmojiPicker('🏠'); playSound('stamp'); renderCurrentWorld();
   }
-  function adjustRollover(d) { state.room.rolloverFund[currentMonth] = Math.max(0, (state.room.rolloverFund[currentMonth] ?? 1800) + d); persistState(); playSound('tick'); renderCurrentWorld(); }
+  function adjustRollover(d) { state.room.rolloverFund[currentMonth] = Math.round(getRoomRolloverIn(currentMonth) + d); persistState(); playSound('tick'); renderCurrentWorld(); }
 
   function formatThaiMonthShort(dateStr) {
     const th = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
