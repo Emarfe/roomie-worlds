@@ -1188,6 +1188,43 @@
   </div>
 
   <!-- Add Debt Transaction Modal (payment / charge / interest) -->
+  <!-- Debt Card Detail & Yearly Overview Modal (DEBT DECK Neo-Brutalist Style) -->
+  <div id="debtDetailModal" class="modal-backdrop">
+    <div class="w-full max-w-2xl warn-card bg-white text-slate-900 max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="hazard-stripe shrink-0"></div>
+      <div id="ddHeader" class="px-5 py-4 bg-white border-b-2 border-slate-900 shrink-0"></div>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div id="ddMonthSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div class="border-2 border-slate-900 bg-slate-50 p-4 shadow-[3px_3px_0_#0F172A]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="mono text-[10px] font-extrabold text-red-600">ANNUAL OVERVIEW CHART</div>
+              <h4 id="ddChartTitle" class="font-extrabold text-sm text-slate-900">ภาพรวมรายปี (ตามรอบบิล)</h4>
+            </div>
+            <div class="inline-flex items-center gap-1 border-2 border-slate-900 bg-white px-1 py-0.5">
+              <button type="button" onclick="shiftDebtDetailYear(-1)" class="px-1.5 py-0.5 text-xs font-extrabold hover:bg-slate-100">‹</button>
+              <span id="ddYearLabel" class="mono text-xs font-extrabold px-1.5">2026</span>
+              <button type="button" onclick="shiftDebtDetailYear(1)" class="px-1.5 py-0.5 text-xs font-extrabold hover:bg-slate-100">›</button>
+            </div>
+          </div>
+          <div class="h-52 relative"><canvas id="debtDetailYearChart"></canvas></div>
+          <div id="ddYearTotals" class="mt-3 pt-2.5 border-t-2 border-dashed border-slate-300 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-extrabold"></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <h4 class="mono text-xs font-extrabold text-slate-900">รายการธุรกรรมของบัตรนี้</h4>
+            <div class="inline-flex gap-1">
+              <button type="button" id="ddScopeCycle" onclick="setDebtDetailScope('cycle')" class="px-2.5 py-1 text-[11px] font-extrabold border-2 border-slate-900">รอบบิลนี้</button>
+              <button type="button" id="ddScopeAll" onclick="setDebtDetailScope('all')" class="px-2.5 py-1 text-[11px] font-extrabold border-2 border-slate-900">ทั้งหมด</button>
+            </div>
+          </div>
+          <div id="ddTxList" class="space-y-2"></div>
+        </div>
+      </div>
+      <div id="ddFooter" class="px-5 py-3 bg-slate-50 border-t-2 border-slate-900 flex flex-wrap gap-2 justify-between items-center shrink-0"></div>
+    </div>
+  </div>
+
   <div id="debtTxModal" class="modal-backdrop">
     <div class="w-full max-w-md warn-card w-full max-w-md bg-white text-slate-900 p-6 shadow-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden">
       <div class="flex items-center justify-between pb-3 mb-4 border-b-2 border-dashed border-rose-200">
@@ -3697,7 +3734,187 @@
   function getDebtPaidOffYm(d) {
     if (d.paidOffYm) return d.paidOffYm;
     const payTxs = getDebtTxs().filter(t => t.debtId === d.id && t.kind === 'payment' && t.date).sort((a, b) => b.date.localeCompare(a.date));
-    return payTxs.length ? payTxs[0].date.slice(0, 7) : null;
+    return payTxs.length ? getCycleYmFromDate(payTxs[0].date) : null;
+  }
+  let activeDebtDetailId = null;
+  let activeDebtDetailYear = new Date().getFullYear();
+  let activeDebtDetailScope = 'cycle';
+  let debtDetailChartInstance = null;
+  function openDebtDetail(debtId) {
+    activeDebtDetailId = debtId;
+    activeDebtDetailYear = Number((currentMonth || '').slice(0, 4)) || new Date().getFullYear();
+    activeDebtDetailScope = 'cycle';
+    renderDebtDetail();
+    openModal('debtDetailModal');
+    if (window.lucide) lucide.createIcons();
+    playSound('tick');
+  }
+  function shiftDebtDetailYear(delta) {
+    activeDebtDetailYear += delta;
+    renderDebtDetail();
+    playSound('tick');
+  }
+  function setDebtDetailScope(scope) {
+    activeDebtDetailScope = scope;
+    renderDebtDetail();
+    playSound('tick');
+  }
+  function renderDebtDetail() {
+    const d = state.debts.find(x => x.id === activeDebtDetailId);
+    if (!d) return;
+    const allCardTxs = getDebtTxs()
+      .filter(t => t.debtId === d.id)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+    const cycleTxs = allCardTxs.filter(t => getCycleYmFromDate(t.date) === currentMonth);
+
+    const mCharge = cycleTxs.filter(t => t.kind === 'charge').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const mPay = cycleTxs.filter(t => t.kind === 'payment').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const mInt = cycleTxs.filter(t => t.kind === 'interest').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const mNet = mCharge + mInt - mPay;
+
+    const typeBadge = d.type === 'installment' ? '📦 ผ่อนสินค้า' : d.type === 'loan' ? '🏦 เงินกู้' : '💳 บัตรเครดิต';
+    document.getElementById('ddHeader').innerHTML = `
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-extrabold px-2.5 py-0.5 bg-red-600 text-white border-2 border-slate-900">${typeBadge}</span>
+            <span class="mono text-[11px] font-extrabold text-slate-500">••${d.code || 'CARD'}</span>
+            <span class="mono text-[11px] font-bold px-2 py-0.5 bg-amber-100 border border-amber-400 text-amber-900">รอบบิล ${MONTH_LABELS[currentMonth] || currentMonth}</span>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1.5 truncate">${d.name}</h3>
+          <div class="text-xs font-bold text-slate-600 mt-0.5">ครบกำหนดวันที่ ${d.dueDay || '-'} • คงเหลือ <strong class="text-red-700 num text-sm">${fmt(d.balance)}</strong></div>
+        </div>
+        <button type="button" onclick="closeModal('debtDetailModal')" class="p-1.5 border-2 border-slate-900 bg-white hover:bg-red-50 text-slate-900 shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+    `;
+
+    document.getElementById('ddMonthSummary').innerHTML = `
+      <div class="border-2 border-slate-900 bg-rose-50 p-3">
+        <div class="text-[10px] font-extrabold text-rose-700">⚠️ ใช้เพิ่มรอบนี้</div>
+        <div class="text-base font-extrabold num text-rose-800 mt-0.5">+${fmt(mCharge)}</div>
+      </div>
+      <div class="border-2 border-slate-900 bg-emerald-50 p-3">
+        <div class="text-[10px] font-extrabold text-emerald-700">✅ จ่ายรอบนี้</div>
+        <div class="text-base font-extrabold num text-emerald-800 mt-0.5">-${fmt(mPay)}</div>
+      </div>
+      <div class="border-2 border-slate-900 bg-purple-50 p-3">
+        <div class="text-[10px] font-extrabold text-purple-700">📈 ดอกเบี้ยรอบนี้</div>
+        <div class="text-base font-extrabold num text-purple-800 mt-0.5">${fmt(mInt)}</div>
+      </div>
+      <div class="border-2 border-slate-900 bg-amber-50 p-3">
+        <div class="text-[10px] font-extrabold text-amber-800">📊 สุทธิรอบนี้</div>
+        <div class="text-base font-extrabold num ${mNet > 0 ? 'text-red-700' : 'text-emerald-700'} mt-0.5">${fmtSigned(mNet)}</div>
+      </div>
+    `;
+
+    // Yearly chart (Jan-Dec of activeDebtDetailYear by billing cycle)
+    document.getElementById('ddYearLabel').textContent = String(activeDebtDetailYear);
+    document.getElementById('ddChartTitle').textContent = `ภาพรวมปี ${activeDebtDetailYear} (ตามรอบบิล 28)`;
+    const labels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const arrCharge = Array(12).fill(0);
+    const arrPay = Array(12).fill(0);
+    const arrInt = Array(12).fill(0);
+    allCardTxs.forEach(t => {
+      const cy = getCycleYmFromDate(t.date);
+      if (cy && cy.startsWith(`${activeDebtDetailYear}-`)) {
+        const mIdx = Number(cy.slice(5, 7)) - 1;
+        if (mIdx >= 0 && mIdx < 12) {
+          const amt = Number(t.amount) || 0;
+          if (t.kind === 'charge') arrCharge[mIdx] += amt;
+          else if (t.kind === 'payment') arrPay[mIdx] += amt;
+          else if (t.kind === 'interest') arrInt[mIdx] += amt;
+        }
+      }
+    });
+    const yCharge = arrCharge.reduce((a, b) => a + b, 0);
+    const yPay = arrPay.reduce((a, b) => a + b, 0);
+    const yInt = arrInt.reduce((a, b) => a + b, 0);
+    document.getElementById('ddYearTotals').innerHTML = `
+      <span class="text-rose-700">ใช้ทั้งปี: ${fmt(yCharge)}</span>
+      <span class="text-emerald-700">จ่ายทั้งปี: ${fmt(yPay)}</span>
+      <span class="text-purple-700">ดอกเบี้ยทั้งปี: ${fmt(yInt)}</span>
+    `;
+
+    const canvas = document.getElementById('debtDetailYearChart');
+    if (debtDetailChartInstance) {
+      try { debtDetailChartInstance.destroy(); } catch (e) {}
+      debtDetailChartInstance = null;
+    }
+    if (canvas && window.Chart) {
+      debtDetailChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'ใช้เพิ่ม', data: arrCharge, backgroundColor: '#E11D48', borderColor: '#0F172A', borderWidth: 1.5, borderRadius: 3 },
+            { label: 'จ่ายคืน', data: arrPay, backgroundColor: '#059669', borderColor: '#0F172A', borderWidth: 1.5, borderRadius: 3 },
+            { label: 'ดอกเบี้ย', data: arrInt, backgroundColor: '#7C3AED', borderColor: '#0F172A', borderWidth: 1.5, borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { weight: 'bold', size: 11 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ฿${Number(ctx.raw || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 })}` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { weight: 'bold', size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#CBD5E1' }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    const scCycle = document.getElementById('ddScopeCycle');
+    const scAll = document.getElementById('ddScopeAll');
+    if (scCycle) scCycle.className = `px-2.5 py-1 text-[11px] font-extrabold border-2 border-slate-900 ${activeDebtDetailScope === 'cycle' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`;
+    if (scAll) scAll.className = `px-2.5 py-1 text-[11px] font-extrabold border-2 border-slate-900 ${activeDebtDetailScope === 'all' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-100'}`;
+
+    const rows = activeDebtDetailScope === 'cycle' ? cycleTxs : allCardTxs;
+    const listEl = document.getElementById('ddTxList');
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs font-bold text-slate-500">ยังไม่มีรายการของบัตรนี้${activeDebtDetailScope === 'cycle' ? 'ในรอบบิลนี้' : ''}</div>`;
+    } else {
+      listEl.innerHTML = rows.map(t => {
+        const dt = t.date ? t.date.split('-').reverse().slice(0, 2).join('/') : '-';
+        const cy = getCycleYmFromDate(t.date);
+        const kindMap = {
+          payment: { lbl: 'จ่ายคืน', cls: 'text-emerald-700', bg: 'bg-emerald-50', icon: '✅', sign: '-' },
+          charge: { lbl: 'ใช้เพิ่ม', cls: 'text-rose-700', bg: 'bg-rose-50', icon: '⚠️', sign: '+' },
+          interest: { lbl: 'ดอกเบี้ย', cls: 'text-purple-700', bg: 'bg-purple-50', icon: '📈', sign: '+' }
+        };
+        const k = kindMap[t.kind] || kindMap.charge;
+        return `
+          <div class="flex items-center justify-between gap-3 border-2 border-slate-900 ${k.bg} px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base shrink-0">${k.icon}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-900 truncate">${t.note || k.lbl}</div>
+                <div class="text-[10px] font-bold text-slate-500">${dt} · รอบบิล ${MONTH_LABELS[cy] || cy}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-extrabold num ${k.cls}">${k.sign}${fmt(t.amount)}</div>
+              <div class="text-[9px] font-extrabold text-slate-500">${k.lbl}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('ddFooter').innerHTML = `
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" onclick="closeModal('debtDetailModal'); openDebtTxModal('${d.id}','payment')" class="px-3 py-1.5 border-2 border-slate-900 bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-500">✅ จ่ายบัตร</button>
+        <button type="button" onclick="closeModal('debtDetailModal'); openDebtTxModal('${d.id}','charge')" class="px-3 py-1.5 border-2 border-slate-900 bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-500">⚠️ ใช้เพิ่ม</button>
+        <button type="button" onclick="closeModal('debtDetailModal'); openDebtTxModal('${d.id}','interest')" class="px-3 py-1.5 border-2 border-slate-900 bg-purple-600 text-white text-xs font-extrabold hover:bg-purple-500">📈 ดอกเบี้ย</button>
+      </div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="closeModal('debtDetailModal'); openEditDebt('${d.id}')" class="px-3 py-1.5 border-2 border-slate-900 bg-white text-slate-900 text-xs font-extrabold hover:bg-slate-100">แก้ไขบัตร</button>
+        <button type="button" onclick="closeModal('debtDetailModal')" class="px-3 py-1.5 border-2 border-slate-900 bg-slate-900 text-white text-xs font-extrabold">ปิด</button>
+      </div>
+    `;
+    if (window.lucide) lucide.createIcons();
   }
   function renderDebt(el) {
     const visibleDebts = state.debts.filter(d => {
@@ -3711,7 +3928,7 @@
     const utilPct = totalLimit > 0 ? Math.round((totalBal / totalLimit) * 100) : 0;
 
     const monthTxs = getDebtTxs()
-      .filter(t => t.date.startsWith(currentMonth))
+      .filter(t => getCycleYmFromDate(t.date) === currentMonth)
       .sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
 
     const paidMonth = monthTxs.filter(t => t.kind === 'payment').reduce((s, t) => s + t.amount, 0);
@@ -3794,10 +4011,10 @@
               const cardInterest = monthTxs.filter(t => t.debtId === d.id && t.kind === 'interest').reduce((s, t) => s + t.amount, 0);
               const typeBadge = d.type === 'installment' ? '📦 ผ่อนสินค้า' : d.type === 'loan' ? '🏦 เงินกู้' : '💳 บัตรเครดิต';
               return `
-                <div class="warn-card flex flex-col sm:flex-row transition ${isPaidOff ? 'opacity-50 grayscale-[35%]' : ''} ${isSelected ? 'ring-4 ring-rose-500' : ''}">
+                <div onclick="openDebtDetail('${d.id}')" title="แตะเพื่อดูรายละเอียดและกราฟรายปี" class="warn-card flex flex-col sm:flex-row transition cursor-pointer hover:-translate-y-0.5 ${isPaidOff ? 'opacity-50 grayscale-[35%]' : ''} ${isSelected ? 'ring-4 ring-rose-500' : ''}">
                   <div class="flex-1 p-5 space-y-3">
                     <div class="flex items-start justify-between gap-3">
-                      <button onclick="setDebtFilter('${isSelected ? 'ALL' : d.id}')" class="text-left min-w-0">
+                      <div class="text-left min-w-0">
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-300">${typeBadge}</span>
                           <span class="mono text-[11px] font-bold text-slate-500">••${d.code}</span>
@@ -3805,19 +4022,20 @@
                           ${cardInterest > 0 ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">ดอกเบี้ย ${fmt(cardInterest)}</span>` : ''}
                         </div>
                         <h3 class="text-lg font-extrabold text-slate-900 mt-1.5 truncate">${d.name}</h3>
-                      </button>
+                        <div class="text-[10px] font-bold text-slate-500 mt-0.5">แตะการ์ดเพื่อดูสรุปรอบบิล + กราฟรายปี</div>
+                      </div>
                       <div class="flex gap-1 shrink-0">
-                        <button onclick="openEditDebt('${d.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-600" title="แก้ไขบัตร"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                        <button onclick="deleteDebt('${d.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600" title="ลบบัตร"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button onclick="event.stopPropagation(); openEditDebt('${d.id}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-slate-600" title="แก้ไขบัตร"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="event.stopPropagation(); deleteDebt('${d.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-rose-600" title="ลบบัตร"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                       </div>
                     </div>
                     <div class="text-sm font-extrabold text-slate-800">
                       ยอดหนี้ <span class="num text-red-700 text-base">${fmt(d.balance)}</span>
                     </div>
                     <div class="flex flex-wrap gap-2 pt-1">
-                      <button onclick="openDebtTxModal('${d.id}','payment')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✅ จ่ายบัตร</button>
-                      <button onclick="openDebtTxModal('${d.id}','charge')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">⚠️ ใช้บัตรเพิ่ม</button>
-                      <button onclick="openDebtTxModal('${d.id}','interest')" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">📈 กรอกดอกเบี้ย</button>
+                      <button onclick="event.stopPropagation(); openDebtTxModal('${d.id}','payment')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✅ จ่ายบัตร</button>
+                      <button onclick="event.stopPropagation(); openDebtTxModal('${d.id}','charge')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold">⚠️ ใช้บัตรเพิ่ม</button>
+                      <button onclick="event.stopPropagation(); openDebtTxModal('${d.id}','interest')" class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold">📈 กรอกดอกเบี้ย</button>
                     </div>
                   </div>
                   <div class="warn-stub sm:w-44 p-5 flex flex-col justify-between gap-2 text-right">
