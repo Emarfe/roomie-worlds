@@ -2367,6 +2367,7 @@
     const otInfo = getOtIncomeEnteringCycle(currentMonth);
     const baseIncome = actualItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
     const totalIncome = baseIncome + otInfo.amount;
+    const incomeItems = nonTransferItems.filter(i => i.type === 'income');
     const fixedItems = nonTransferItems.filter(i => i.type === 'fixed');
     const varItems = nonTransferItems.filter(i => i.type === 'variable');
     const fixedTotal = actualItems.filter(i => i.type === 'fixed').reduce((s, i) => s + i.amount, 0);
@@ -2436,13 +2437,16 @@
       return matchItem ? matchItem.emoji : '🏷️';
     };
 
-    const row = (item, colorCls, prefix) => {
+    const row = (item, colorCls, prefix, idxInGroup, groupLen) => {
       const isPlanned = item.status === 'planned';
+      const canUp = typeof idxInGroup === 'number' && idxInGroup > 0;
+      const canDown = typeof idxInGroup === 'number' && typeof groupLen === 'number' && idxInGroup < groupLen - 1;
+      const showReorder = typeof groupLen === 'number' && groupLen > 1;
       return `
       <div onclick="openEditCashModal('${item.id}')" title="คลิกเพื่อแก้ไขรายการ" class="flex items-center justify-between gap-2 py-2 border-b border-dashed ${isPlanned ? 'border-amber-300 bg-amber-50/75 px-1.5 rounded hover:bg-amber-100/80' : 'border-slate-200 hover:bg-slate-50 px-1 -mx-1 rounded'} text-xs sm:text-sm group cursor-pointer transition">
-        <div class="flex items-start gap-2 min-w-0">
-          <button type="button" onclick="event.stopPropagation(); deleteCashItem('${item.id}')" title="ลบรายการ" class="mt-0.5 opacity-35 group-hover:opacity-100 text-slate-400 hover:text-pink-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-          <span class="text-base leading-none mt-0.5">${item.emoji || '🧾'}</span>
+        <div class="flex items-start gap-1.5 min-w-0">
+          <button type="button" onclick="event.stopPropagation(); deleteCashItem('${item.id}')" title="ลบรายการ" class="mt-0.5 opacity-35 group-hover:opacity-100 text-slate-400 hover:text-pink-600 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          <span class="text-base leading-none mt-0.5 shrink-0">${item.emoji || '🧾'}</span>
           <div class="min-w-0">
             <div class="truncate font-semibold flex items-center gap-1.5">${isPlanned ? '<span class="px-1.5 py-0.5 bg-amber-200 text-amber-950 border border-amber-500 text-[9px] font-extrabold mono shrink-0">แพลน</span>' : ''}<span class="truncate">${item.title}</span></div>
             <div class="text-[10px] text-slate-500 mono truncate">${item.date ? `<span class="text-slate-600 font-bold">${item.date.slice(8)}/${item.date.slice(5,7)}</span> · ` : ''}${item.mainCat || 'General'} › ${item.subCat || 'Item'}${item.linkedDebtId && !isPlanned ? ' <span class="text-rose-600 font-bold">• ตัดหนี้แล้ว</span>' : ''}${item.syncedRoomFrame && !isPlanned ? ' <span class="text-blue-700 font-bold">• ติ๊ก Frame จ่ายแล้ว</span>' : ''}${item.linkedAccountId ? (item.transferDir === 'in' ? ' <span class="text-indigo-700 font-bold">• โอนเข้า Make</span>' : ' <span class="text-sky-700 font-bold">• โอนออกจาก Make</span>') : ''}</div>
@@ -2451,6 +2455,12 @@
         <div class="flex items-center gap-1.5 shrink-0">
           ${isPlanned ? `<button type="button" onclick="event.stopPropagation(); markCashItemActual('${item.id}')" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold hover:bg-emerald-700 transition">✓ จ่าย</button>` : ''}
           <span class="mono font-bold whitespace-nowrap ${isPlanned ? 'text-amber-800' : colorCls}">${prefix}${fmt(item.amount)}</span>
+          ${showReorder ? `
+            <div class="flex flex-col leading-none opacity-45 group-hover:opacity-100 transition -my-0.5" onclick="event.stopPropagation()">
+              <button type="button" onclick="moveCashItem('${item.id}', -1)" ${canUp ? '' : 'disabled'} title="เลื่อนขึ้น" class="px-0.5 py-0 text-[9px] text-slate-500 hover:text-slate-900 disabled:opacity-20 disabled:cursor-not-allowed"><i data-lucide="chevron-up" class="w-3 h-3"></i></button>
+              <button type="button" onclick="moveCashItem('${item.id}', 1)" ${canDown ? '' : 'disabled'} title="เลื่อนลง" class="px-0.5 py-0 text-[9px] text-slate-500 hover:text-slate-900 disabled:opacity-20 disabled:cursor-not-allowed"><i data-lucide="chevron-down" class="w-3 h-3"></i></button>
+            </div>
+          ` : ''}
         </div>
       </div>`;
     };
@@ -2513,7 +2523,7 @@
               <div class="flex items-center justify-between mono text-[11px] font-bold text-blue-700 mb-1">
                 <span>[ + ] INCOME</span><span>${fmt(totalIncome)}</span>
               </div>
-              ${nonTransferItems.filter(i => i.type === 'income').map(i => row(i, 'text-blue-700', '+')).join('')}
+              ${incomeItems.map((i, idx) => row(i, 'text-blue-700', '+', idx, incomeItems.length)).join('')}
               <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-cyan-300 bg-cyan-50/70 px-2 rounded mt-1 text-xs sm:text-sm">
                 <div class="flex items-center gap-2 min-w-0">
                   <span>🎮</span>
@@ -2537,14 +2547,14 @@
               <div class="flex items-center justify-between mono text-[11px] font-bold text-violet-700 mb-1">
                 <span>[ - ] FIXED COST</span><span>-${fmt(fixedTotal)}</span>
               </div>
-              ${fixedItems.map(i => row(i, 'text-violet-700', '-')).join('') || '<div class="text-xs text-slate-400 py-2">No items</div>'}
+              ${fixedItems.map((i, idx) => row(i, 'text-violet-700', '-', idx, fixedItems.length)).join('') || '<div class="text-xs text-slate-400 py-2">No items</div>'}
             </div>
 
             <div class="py-3 border-t border-dashed border-slate-300">
               <div class="flex items-center justify-between mono text-[11px] font-bold text-pink-700 mb-1">
                 <span>[ - ] VARIABLE</span><span>-${fmt(varTotal)}</span>
               </div>
-              ${varItems.map(i => row(i, 'text-pink-700', '-')).join('') || '<div class="text-xs text-slate-400 py-2">No items</div>'}
+              ${varItems.map((i, idx) => row(i, 'text-pink-700', '-', idx, varItems.length)).join('') || '<div class="text-xs text-slate-400 py-2">No items</div>'}
             </div>
 
             ${transferItems.length > 0 ? `
@@ -2553,9 +2563,9 @@
                   <span>[ ⇄ ] โอนเงินระหว่างกระเป๋า (${transferItems.length})</span>
                   <span class="text-[10px] font-semibold text-sky-600">ไม่นับรวมรายรับ/จ่าย</span>
                 </div>
-                ${transferItems.map(i => {
+                ${transferItems.map((i, idx) => {
                   const isIn = i.transferDir === 'in' || (!i.transferDir && i.type === 'income');
-                  return row(i, isIn ? 'text-teal-700' : 'text-sky-700', isIn ? '+' : '-');
+                  return row(i, isIn ? 'text-teal-700' : 'text-sky-700', isIn ? '+' : '-', idx, transferItems.length);
                 }).join('')}
               </div>
             ` : ''}
@@ -4911,6 +4921,7 @@
     const items = state.cashflow[currentMonth] || [];
     const item = items.find(i => i.id === id);
     if (!item || item.status !== 'planned') return;
+    ensureAccountBaseBalances();
     item.status = 'actual';
     if (item.syncedRoomFrame) {
       getRoomPaidMap(currentMonth)['Frame'] = true;
@@ -5283,7 +5294,7 @@
 
     if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
     if (dir === 'in') {
-      acc.balance = Math.max(0, (Number(acc.balance) || 0) - amount);
+      adjustAccountBalance(acc, -amount);
       state.cashflow[currentMonth].push({
         id: 'c-tf-' + Date.now(),
         title: note || `โอนจาก ${acc.name} เข้า Make`,
@@ -5299,7 +5310,7 @@
       });
       showToast(`โอนเงิน ${fmt(amount)} จาก ${acc.name} เข้า Make แล้ว!`);
     } else {
-      acc.balance = (Number(acc.balance) || 0) + amount;
+      adjustAccountBalance(acc, amount);
       state.cashflow[currentMonth].push({
         id: 'c-tf-' + Date.now(),
         title: note || `โอนจาก Make ไป ${acc.name}`,
@@ -5340,9 +5351,9 @@
       const acc = state.accounts.find(a => a.id === target.linkedAccountId);
       if (acc) {
         if (target.transferDir === 'in') {
-          acc.balance = (Number(acc.balance) || 0) + Number(target.transferAmount);
+          adjustAccountBalance(acc, Number(target.transferAmount));
         } else {
-          acc.balance = Math.max(0, (Number(acc.balance) || 0) - Number(target.transferAmount));
+          adjustAccountBalance(acc, -Number(target.transferAmount));
         }
       }
     }
@@ -5354,7 +5365,30 @@
         paidMap['Frame'] = false;
       }
     }
+    syncMakeWalletFromReceipt();
     persistState(); playSound('tear'); renderCurrentWorld();
+  }
+  function moveCashItem(id, dir) {
+    const items = state.cashflow[currentMonth] || [];
+    const targetIdx = items.findIndex(i => i.id === id);
+    if (targetIdx === -1) return;
+    const target = items[targetIdx];
+    const groupKey = isInternalTransfer(target) ? 'transfer' : (target.type || 'variable');
+    const sameGroupIndices = [];
+    items.forEach((it, idx) => {
+      const k = isInternalTransfer(it) ? 'transfer' : (it.type || 'variable');
+      if (k === groupKey) sameGroupIndices.push(idx);
+    });
+    const pos = sameGroupIndices.indexOf(targetIdx);
+    const swapPos = pos + dir;
+    if (pos === -1 || swapPos < 0 || swapPos >= sameGroupIndices.length) return;
+    const swapIdx = sameGroupIndices[swapPos];
+    const tmp = items[targetIdx];
+    items[targetIdx] = items[swapIdx];
+    items[swapIdx] = tmp;
+    persistState();
+    playSound('tick');
+    renderCurrentWorld();
   }
   function toggleTearFixed() { fixedTorn = !fixedTorn; playSound('tear'); renderCurrentWorld(); }
 
