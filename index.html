@@ -2940,8 +2940,7 @@
     map[name] = !map[name];
     const duesEach = state.room.duesPerPerson || 3000;
     if (name === 'Frame') {
-      ensureAccountBaseBalances();
-    if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
+      if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
       if (map[name]) {
         const exists = state.cashflow[currentMonth].some(i => i.syncedRoomFrame);
         if (!exists) {
@@ -5057,6 +5056,7 @@
     const editId = document.getElementById('cashEditId')?.value || '';
     const cashId = editId || ('c-' + Date.now());
 
+    ensureAccountBaseBalances();
     if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
     let toastMsg = status === 'planned' ? `📝 บันทึกแพลน ${emoji} ${title} แล้ว` : `Printed ${emoji} line`;
 
