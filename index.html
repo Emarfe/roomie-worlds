@@ -1944,6 +1944,16 @@
       acc.balance = (Number(acc.balance) || 0) + delta;
     }
   }
+  function ensureAccountBaseBalances() {
+    (state.accounts || []).forEach(acc => {
+      if (acc.type === 'credit' || acc.syncRole === 'receipt') return;
+      if (typeof acc.baseBalance !== 'number' || Number.isNaN(acc.baseBalance)) {
+        const otNet = acc.syncRole === 'ot' ? getOtCumulativeUpTo(currentMonth) : 0;
+        const cashNet = getCashflowNetForWalletUpTo(acc.id, currentMonth);
+        acc.baseBalance = Math.round((Number(acc.balance) || 0) - otNet - cashNet);
+      }
+    });
+  }
   function syncMakeWalletFromReceipt() {
     ensureMakeWallet();
     const makeAcc = getReceiptWallet();
@@ -2930,7 +2940,8 @@
     map[name] = !map[name];
     const duesEach = state.room.duesPerPerson || 3000;
     if (name === 'Frame') {
-      if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
+      ensureAccountBaseBalances();
+    if (!state.cashflow[currentMonth]) state.cashflow[currentMonth] = [];
       if (map[name]) {
         const exists = state.cashflow[currentMonth].some(i => i.syncedRoomFrame);
         if (!exists) {
@@ -5116,7 +5127,7 @@
       }
     }
 
-    persistState(); closeModal('cashModal'); playSound('stamp'); showToast(toastMsg); renderCurrentWorld();
+    syncMakeWalletFromReceipt(); persistState(); closeModal('cashModal'); playSound('stamp'); showToast(toastMsg); renderCurrentWorld();
   }
   function ensureMakeWallet() {
     if (!Array.isArray(state.accounts)) state.accounts = [];
@@ -5313,6 +5324,7 @@
     renderCurrentWorld();
   }
   function deleteCashItem(id) {
+    ensureAccountBaseBalances();
     const items = state.cashflow[currentMonth] || [];
     const target = items.find(i => i.id === id);
     if (target && target.linkedDebtId) {
@@ -6119,6 +6131,7 @@
   }
 
   initSupabaseClient();
+  syncMakeWalletFromReceipt();
   renderCurrentWorld();
 </script>
 </body>
