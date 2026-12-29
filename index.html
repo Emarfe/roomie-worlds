@@ -1933,9 +1933,11 @@
   }
   function adjustAccountBalance(acc, delta) {
     if (!acc) return;
-    if (acc.syncRole === 'ot') {
+    if (acc.type !== 'credit' && acc.syncRole !== 'receipt') {
       if (typeof acc.baseBalance !== 'number' || Number.isNaN(acc.baseBalance)) {
-        acc.baseBalance = (Number(acc.balance) || 0) - Math.round(getOtCumulativeUpTo(currentMonth));
+        const otNet = acc.syncRole === 'ot' ? getOtCumulativeUpTo(currentMonth) : 0;
+        const cashNet = getCashflowNetForWalletUpTo(acc.id, currentMonth);
+        acc.baseBalance = Math.round((Number(acc.balance) || 0) - otNet - cashNet);
       }
       acc.baseBalance = Math.round(acc.baseBalance + delta);
     } else {
@@ -1948,14 +1950,15 @@
     if (makeAcc) {
       makeAcc.balance = Math.round(getReceiptCumulativeWithoutOtUpTo(currentMonth));
     }
-    const otAcc = getOtWallet();
-    if (otAcc) {
-      if (typeof otAcc.baseBalance !== 'number' || Number.isNaN(otAcc.baseBalance)) {
-        otAcc.baseBalance = Number(otAcc.balance) || 0;
+    (state.accounts || []).forEach(acc => {
+      if (acc.type === 'credit' || acc.syncRole === 'receipt') return;
+      const otNet = acc.syncRole === 'ot' ? getOtCumulativeUpTo(currentMonth) : 0;
+      const cashNet = getCashflowNetForWalletUpTo(acc.id, currentMonth);
+      if (typeof acc.baseBalance !== 'number' || Number.isNaN(acc.baseBalance)) {
+        acc.baseBalance = Math.round((Number(acc.balance) || 0) - otNet - cashNet);
       }
-      const scbCashNet = getCashflowNetForWalletUpTo(otAcc.id, currentMonth);
-      otAcc.balance = Math.round(otAcc.baseBalance + getOtCumulativeUpTo(currentMonth) + scbCashNet);
-    }
+      acc.balance = Math.round(acc.baseBalance + otNet + cashNet);
+    });
   }
   function getCardMascotSvg(theme) {
     switch (theme) {
@@ -4507,8 +4510,12 @@
       balance: bal,
       last4: document.getElementById('accLast4').value.trim() || '0000'
     };
-    if (existing && existing.syncRole === 'ot') {
-      payload.baseBalance = Math.round(bal - getOtCumulativeUpTo(currentMonth) - getCashflowNetForWalletUpTo(existing.id, currentMonth));
+    if (existing && existing.type !== 'credit' && existing.syncRole !== 'receipt') {
+      const otNet = existing.syncRole === 'ot' ? getOtCumulativeUpTo(currentMonth) : 0;
+      const cashNet = getCashflowNetForWalletUpTo(existing.id, currentMonth);
+      payload.baseBalance = Math.round(bal - otNet - cashNet);
+    } else if (!existing && type !== 'credit') {
+      payload.baseBalance = Math.round(bal);
     }
     if (id) {
       const idx = state.accounts.findIndex(x => x.id === id);
