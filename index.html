@@ -962,8 +962,25 @@
         <button type="button" id="whFilterIn" onclick="setWalletHistoryFilter('in')" class="px-3 py-1.5 rounded-full text-xs font-bold transition">รับเข้า</button>
         <button type="button" id="whFilterOut" onclick="setWalletHistoryFilter('out')" class="px-3 py-1.5 rounded-full text-xs font-bold transition">จ่ายออก</button>
         <span class="flex-1"></span>
-        <button type="button" onclick="closeModal('walletHistoryModal'); openVaultTransferModal();" class="px-3 py-1.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold inline-flex items-center gap-1"><i data-lucide="arrow-left-right" class="w-3 h-3"></i> โอนเงิน</button>
+        <button type="button" onclick="toggleWhAddForm()" class="px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold inline-flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> รายการย่อย</button>
+        <button type="button" onclick="closeModal('walletHistoryModal'); openVaultTransferModal();" class="px-3 py-1.5 rounded-full bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold inline-flex items-center gap-1"><i data-lucide="arrow-left-right" class="w-3 h-3"></i> โอน</button>
       </div>
+      <form id="whAddForm" onsubmit="saveWalletQuickTx(event)" class="hidden mb-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <input type="hidden" id="whTxKind" value="out" />
+          <button type="button" id="whKindOut" onclick="setWhTxKind('out')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-rose-500 bg-rose-600 text-white">จ่ายออก (-)</button>
+          <button type="button" id="whKindIn" onclick="setWhTxKind('in')" class="flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-slate-300 bg-white text-slate-600">รับเข้า (+)</button>
+        </div>
+        <input id="whTxTitle" required placeholder="เช่น ซื้อของ Shopee, ค่ารถ, คืนเงิน" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-900" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="whTxAmount" type="number" step="0.01" min="0.01" required placeholder="จำนวนเงิน (฿)" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-extrabold num text-slate-900" />
+          <input id="whTxDate" type="date" required class="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs font-bold text-slate-900" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="toggleWhAddForm()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">บันทึกรายการ</button>
+        </div>
+      </form>
       <div id="whList" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px] max-h-[42vh]"></div>
       <div class="pt-3 mt-3 border-t border-slate-100 flex justify-end shrink-0">
         <button type="button" onclick="closeModal('walletHistoryModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">ปิดหน้าต่าง</button>
@@ -4547,13 +4564,15 @@
     (state.walletTxs || []).forEach(tx => {
       if (tx.accountId === acc.id) {
         list.push({
+          txId: tx.id,
+          isManual: Boolean(tx.isManual),
           date: tx.date || '',
           title: tx.title || 'รายการโอน/ปรับยอด',
           sub: tx.note || 'บันทึกใน VAULT',
           kind: tx.kind === 'out' ? 'out' : 'in',
           amount: Math.abs(Number(tx.amount) || 0),
-          badge: tx.kind === 'out' ? 'โอน/ลด' : 'รับ/เพิ่ม',
-          emoji: tx.kind === 'out' ? '↗️' : '↙️'
+          badge: tx.isManual ? 'รายการย่อย' : (tx.kind === 'out' ? 'โอน/ลด' : 'รับ/เพิ่ม'),
+          emoji: tx.isManual ? (tx.kind === 'out' ? '🛍️' : '💵') : (tx.kind === 'out' ? '↗️' : '↙️')
         });
       }
     });
@@ -4604,9 +4623,101 @@
     list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
     return list;
   }
+  function toggleWhAddForm() {
+    const f = document.getElementById('whAddForm');
+    if (!f) return;
+    const willOpen = f.classList.contains('hidden');
+    f.classList.toggle('hidden');
+    if (willOpen) {
+      document.getElementById('whTxTitle').value = '';
+      document.getElementById('whTxAmount').value = '';
+      document.getElementById('whTxDate').value = getTodayStr();
+      setWhTxKind('out');
+      document.getElementById('whTxTitle').focus();
+    }
+    playSound('tick');
+  }
+  function setWhTxKind(kind) {
+    document.getElementById('whTxKind').value = kind;
+    const bOut = document.getElementById('whKindOut');
+    const bIn = document.getElementById('whKindIn');
+    if (bOut) bOut.className = kind === 'out'
+      ? 'flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-rose-500 bg-rose-600 text-white'
+      : 'flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-slate-300 bg-white text-slate-600';
+    if (bIn) bIn.className = kind === 'in'
+      ? 'flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-teal-500 bg-teal-600 text-white'
+      : 'flex-1 py-1.5 rounded-xl text-xs font-extrabold border border-slate-300 bg-white text-slate-600';
+  }
+  function saveWalletQuickTx(e) {
+    e.preventDefault();
+    const acc = state.accounts.find(a => a.id === activeWalletHistoryId);
+    if (!acc) return;
+    const kind = document.getElementById('whTxKind').value === 'in' ? 'in' : 'out';
+    const title = (document.getElementById('whTxTitle').value || '').trim();
+    const amount = parseFloat(document.getElementById('whTxAmount').value) || 0;
+    const date = document.getElementById('whTxDate').value || getTodayStr();
+    if (!title || amount <= 0) return;
+
+    if (acc.syncRole === 'receipt') {
+      const targetYm = getCycleYmFromDate(date);
+      if (!state.cashflow[targetYm]) state.cashflow[targetYm] = [];
+      state.cashflow[targetYm].push({
+        id: 'c-w-' + Date.now(),
+        date,
+        title,
+        type: kind === 'in' ? 'income' : 'variable',
+        amount,
+        emoji: kind === 'in' ? '💵' : '🛍️',
+        status: 'actual',
+        mainCat: kind === 'in' ? 'Salary & Bonus' : 'Lifestyle & Shop',
+        subCat: kind === 'in' ? 'โบนัส / เงินคืน / อื่นๆ' : 'อื่นๆ',
+        linkedDebtId: '',
+        walletId: acc.id
+      });
+    } else {
+      if (!Array.isArray(state.walletTxs)) state.walletTxs = [];
+      state.walletTxs.push({
+        id: 'wtx-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        accountId: acc.id,
+        date,
+        kind,
+        title,
+        amount,
+        note: 'รายการย่อยบนบัตร',
+        isManual: true
+      });
+      adjustAccountBalance(acc, kind === 'in' ? amount : -amount);
+    }
+
+    syncMakeWalletFromReceipt();
+    persistState();
+    document.getElementById('whAddForm')?.classList.add('hidden');
+    playSound('stamp');
+    showToast(`บันทึก ${kind === 'in' ? '+' : '-'}${fmt(amount)} ใน ${acc.name} แล้ว`);
+    renderWalletHistory();
+    renderCurrentWorld();
+  }
+  function deleteWalletTx(txId) {
+    if (!Array.isArray(state.walletTxs)) return;
+    const idx = state.walletTxs.findIndex(t => t.id === txId);
+    if (idx === -1) return;
+    const tx = state.walletTxs[idx];
+    const acc = state.accounts.find(a => a.id === tx.accountId);
+    if (acc) {
+      adjustAccountBalance(acc, tx.kind === 'in' ? -Math.abs(Number(tx.amount) || 0) : Math.abs(Number(tx.amount) || 0));
+    }
+    state.walletTxs.splice(idx, 1);
+    syncMakeWalletFromReceipt();
+    persistState();
+    playSound('tear');
+    showToast('ลบรายการและคืนยอดแล้ว');
+    renderWalletHistory();
+    renderCurrentWorld();
+  }
   function openWalletHistory(id) {
     activeWalletHistoryId = id;
     activeWalletHistoryFilter = 'all';
+    document.getElementById('whAddForm')?.classList.add('hidden');
     renderWalletHistory();
     openModal('walletHistoryModal');
     if (window.lucide) lucide.createIcons();
@@ -4699,9 +4810,12 @@
                 <div class="text-[10px] font-semibold text-slate-500 truncate mt-0.5">${dt} · ${r.sub}</div>
               </div>
             </div>
-            <div class="text-right shrink-0">
-              <div class="text-xs font-extrabold num ${amtCls}">${sign}${fmt(r.amount)}</div>
-              <div class="text-[9px] font-bold mt-0.5 ${r.isPlanned ? 'text-amber-600' : 'text-slate-400'}">${r.badge}</div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-extrabold num ${amtCls}">${sign}${fmt(r.amount)}</div>
+                <div class="text-[9px] font-bold mt-0.5 ${r.isPlanned ? 'text-amber-600' : 'text-slate-400'}">${r.badge}</div>
+              </div>
+              ${r.isManual && r.txId ? `<button type="button" onclick="deleteWalletTx('${r.txId}')" title="ลบรายการ" class="p-1 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
             </div>
           </div>
         `;
