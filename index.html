@@ -768,6 +768,11 @@
           </div>
         </div>
 
+        <div>
+          <label class="mono text-[11px] font-bold text-slate-600">กระเป๋าเงิน (Wallet)</label>
+          <select id="cashWalletId" class="mt-1 w-full px-3 py-2.5 border border-slate-400 text-sm font-semibold bg-white"></select>
+        </div>
+
         <!-- Inline Add Custom Main Category -->
         <div id="addMainCatBox" class="hidden p-3 bg-slate-50 border-2 border-dashed border-slate-400 space-y-2">
           <div class="mono text-[10px] font-extrabold text-slate-700">NEW MAIN CATEGORY (เพิ่มหมวดหลักใหม่)</div>
@@ -1700,7 +1705,24 @@
     const prev = addMonths(ym, -1);
     return `28 ${shortMonth(prev)} – 27 ${shortMonth(ym)}`;
   }
-    function getOtTotalForMonth(ym) { return state.otShifts.filter(s => s.date.startsWith(ym) && s.status !== 'planned').reduce((sum, s) => sum + s.hours * s.rate, 0); }
+    function getOtRawHours(shift) {
+      if (shift && shift.timeIn && shift.timeOut && String(shift.timeIn).includes(':') && String(shift.timeOut).includes(':')) {
+        const [h1, m1] = String(shift.timeIn).split(':').map(Number);
+        const [h2, m2] = String(shift.timeOut).split(':').map(Number);
+        if (!Number.isNaN(h1) && !Number.isNaN(m1) && !Number.isNaN(h2) && !Number.isNaN(m2)) {
+          let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
+          if (mins <= 0) mins += 24 * 60;
+          return Math.round((mins / 60) * 100) / 100;
+        }
+      }
+      return Number(shift?.rawHours ?? shift?.hours) || 0;
+    }
+    function getOtBreakHours(shift) { return getOtRawHours(shift) > 5 ? 1 : 0; }
+    function getOtPayableHours(shift) {
+      const raw = getOtRawHours(shift);
+      return Math.max(0, Math.round((raw - (raw > 5 ? 1 : 0)) * 100) / 100);
+    }
+    function getOtTotalForMonth(ym) { return state.otShifts.filter(s => s.date.startsWith(ym) && s.status !== 'planned').reduce((sum, s) => sum + getOtPayableHours(s) * (Number(s.rate) || 0), 0); }
   function getOtIncomeEnteringCycle(cycleYm) {
     const workedYm = addMonths(cycleYm, -2);
     return { workedYm, payoutYm: addMonths(cycleYm, -1), amount: getOtTotalForMonth(workedYm) };
@@ -1814,10 +1836,14 @@
   /* =========================================================
      WORLD 00: PEARL LIGHT GLASS VAULT
      ========================================================= */
+  function isInternalTransfer(item) {
+    if (!item) return false;
+    return Boolean(item.isTransfer || item.transferDir || item.linkedAccountId || item.mainCat === 'Transfer / Save');
+  }
   function getReceiptNetForMonth(ym) {
-    const items = (state.cashflow[ym] || []).filter(i => i.status !== 'planned');
+    const items = (state.cashflow[ym] || []).filter(i => i.status !== 'planned' && !isInternalTransfer(i));
     const otInfo = getOtIncomeEnteringCycle(ym);
-    const baseIncome = items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
+    const baseIncome = nonTransferItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
     const totalIncome = baseIncome + otInfo.amount;
     const totalExp = items.filter(i => i.type !== 'income').reduce((s, i) => s + i.amount, 0);
     return totalIncome - totalExp;
@@ -1831,11 +1857,30 @@
     const baseYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     return d.getDate() >= 28 ? addMonths(baseYm, 1) : baseYm;
   }
+  function getItemWalletId(item) {
+    if (item && item.walletId) return item.walletId;
+    return getReceiptWallet()?.id || '';
+  }
+  function getCashflowNetForWalletMonth(walletId, ym) {
+    const items = (state.cashflow[ym] || []).filter(i => i.status !== 'planned' && !isInternalTransfer(i) && getItemWalletId(i) === walletId);
+    const inc = items.filter(i => i.type === 'income').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+    const exp = items.filter(i => i.type !== 'income').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+    return inc - exp;
+  }
+  function getCashflowNetForWalletUpTo(walletId, targetYm) {
+    const allYms = Array.from(new Set([...Object.keys(state.cashflow || {}), targetYm]))
+      .filter(ym => ym <= targetYm).sort();
+    return allYms.reduce((sum, ym) => sum + getCashflowNetForWalletMonth(walletId, ym), 0);
+  }
   function getReceiptNetWithoutOtForMonth(ym) {
+    const makeId = getReceiptWallet()?.id || '';
     const items = (state.cashflow[ym] || []).filter(i => i.status !== 'planned');
-    const baseIncome = items.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
-    const totalExp = items.filter(i => i.type !== 'income').reduce((s, i) => s + i.amount, 0);
-    return baseIncome - totalExp;
+    const netItems = makeId ? getCashflowNetForWalletMonth(makeId, ym) : 0;
+    const transferDelta = items.filter(i => isInternalTransfer(i)).reduce((s, i) => {
+      const isIn = i.transferDir === 'in' || (!i.transferDir && i.type === 'income');
+      return s + (isIn ? (Number(i.amount) || 0) : -(Number(i.amount) || 0));
+    }, 0);
+    return netItems + transferDelta;
   }
   function getReceiptCumulativeWithoutOtUpTo(targetYm) {
     const allYms = Array.from(new Set([
@@ -1891,7 +1936,8 @@
       if (typeof otAcc.baseBalance !== 'number' || Number.isNaN(otAcc.baseBalance)) {
         otAcc.baseBalance = Number(otAcc.balance) || 0;
       }
-      otAcc.balance = Math.round(otAcc.baseBalance + getOtCumulativeUpTo(currentMonth));
+      const scbCashNet = getCashflowNetForWalletUpTo(otAcc.id, currentMonth);
+      otAcc.balance = Math.round(otAcc.baseBalance + getOtCumulativeUpTo(currentMonth) + scbCashNet);
     }
   }
   function getCardMascotSvg(theme) {
@@ -2009,7 +2055,7 @@
     const netWorth = assets - totalDebt;
 
     const otInfo = getOtIncomeEnteringCycle(currentMonth);
-    const cf = (state.cashflow[currentMonth] || []).filter(i => i.status !== 'planned');
+    const cf = (state.cashflow[currentMonth] || []).filter(i => i.status !== 'planned' && !isInternalTransfer(i));
     const cfInc = cf.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0) + otInfo.amount;
     const cfExp = cf.filter(i => i.type !== 'income').reduce((s, i) => s + i.amount, 0);
     const roomMembers = getRoomMembers();
@@ -2284,13 +2330,15 @@
   }
   function renderReceipt(el) {
     const items = state.cashflow[currentMonth] || [];
-    const actualItems = items.filter(i => i.status !== 'planned');
-    const plannedItems = items.filter(i => i.status === 'planned');
+    const nonTransferItems = items.filter(i => !isInternalTransfer(i));
+    const transferItems = items.filter(i => isInternalTransfer(i));
+    const actualItems = nonTransferItems.filter(i => i.status !== 'planned');
+    const plannedItems = nonTransferItems.filter(i => i.status === 'planned');
     const otInfo = getOtIncomeEnteringCycle(currentMonth);
     const baseIncome = actualItems.filter(i => i.type === 'income').reduce((s, i) => s + i.amount, 0);
     const totalIncome = baseIncome + otInfo.amount;
-    const fixedItems = items.filter(i => i.type === 'fixed');
-    const varItems = items.filter(i => i.type === 'variable');
+    const fixedItems = nonTransferItems.filter(i => i.type === 'fixed');
+    const varItems = nonTransferItems.filter(i => i.type === 'variable');
     const fixedTotal = actualItems.filter(i => i.type === 'fixed').reduce((s, i) => s + i.amount, 0);
     const varTotal = actualItems.filter(i => i.type === 'variable').reduce((s, i) => s + i.amount, 0);
     const net = totalIncome - fixedTotal - varTotal;
@@ -2435,7 +2483,7 @@
               <div class="flex items-center justify-between mono text-[11px] font-bold text-blue-700 mb-1">
                 <span>[ + ] INCOME</span><span>${fmt(totalIncome)}</span>
               </div>
-              ${items.filter(i => i.type === 'income').map(i => row(i, 'text-blue-700', '+')).join('')}
+              ${nonTransferItems.filter(i => i.type === 'income').map(i => row(i, 'text-blue-700', '+')).join('')}
               <div class="flex items-center justify-between gap-2 py-2 border-b border-dashed border-cyan-300 bg-cyan-50/70 px-2 rounded mt-1 text-xs sm:text-sm">
                 <div class="flex items-center gap-2 min-w-0">
                   <span>🎮</span>
@@ -2468,6 +2516,19 @@
               </div>
               ${varItems.map(i => row(i, 'text-pink-700', '-')).join('') || '<div class="text-xs text-slate-400 py-2">No items</div>'}
             </div>
+
+            ${transferItems.length > 0 ? `
+              <div class="py-3 border-t border-dashed border-sky-300 bg-sky-50/50 -mx-2 px-2 rounded-xl">
+                <div class="flex items-center justify-between mono text-[11px] font-bold text-sky-700 mb-1">
+                  <span>[ ⇄ ] โอนเงินระหว่างกระเป๋า (${transferItems.length})</span>
+                  <span class="text-[10px] font-semibold text-sky-600">ไม่นับรวมรายรับ/จ่าย</span>
+                </div>
+                ${transferItems.map(i => {
+                  const isIn = i.transferDir === 'in' || (!i.transferDir && i.type === 'income');
+                  return row(i, isIn ? 'text-teal-700' : 'text-sky-700', isIn ? '+' : '-');
+                }).join('')}
+              </div>
+            ` : ''}
 
             <div class="mt-2 pt-3 border-t-2 border-slate-900">
               <div class="flex items-center justify-between">
@@ -3611,8 +3672,14 @@
     const actualShifts = shifts.filter(s => s.status !== 'planned');
     const plannedShifts = shifts.filter(s => s.status === 'planned');
 
-    const sumHrs = arr => arr.reduce((s, x) => s + (Number(x.hours) || 0), 0);
-    const sumMoney = arr => arr.reduce((s, x) => s + (Number(x.hours) || 0) * (Number(x.rate) || 0), 0);
+    const sumHrs = arr => arr.reduce((s, x) => s + getOtPayableHours(x), 0);
+    const sumRawHrs = arr => arr.reduce((s, x) => s + getOtRawHours(x), 0);
+    const sumBreakHrs = arr => arr.reduce((s, x) => s + getOtBreakHours(x), 0);
+    const sumMoney = arr => arr.reduce((s, x) => s + getOtPayableHours(x) * (Number(x.rate) || 0), 0);
+    const rawActHrs = Math.round(sumRawHrs(actualShifts) * 100) / 100;
+    const breakActHrs = sumBreakHrs(actualShifts);
+    const rawAllHrs = Math.round(sumRawHrs(shifts) * 100) / 100;
+    const breakAllHrs = sumBreakHrs(shifts);
 
     const siphActHrs = sumHrs(actualShifts.filter(s => s.hospital === 'SIPH'));
     const thbActHrs  = sumHrs(actualShifts.filter(s => s.hospital === 'THB'));
@@ -3675,7 +3742,7 @@
       <div class="p-4 space-y-2.5 bg-white">
         ${shifts.map(s => {
           const isPlan = s.status === 'planned';
-          const money = (Number(s.hours) || 0) * (Number(s.rate) || 0);
+          const rawH = getOtRawHours(s); const brkH = getOtBreakHours(s); const payH = getOtPayableHours(s); const money = payH * (Number(s.rate) || 0);
           return `
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-2 ${isPlan ? 'border-dashed border-slate-500 bg-slate-50' : 'border-slate-900 bg-white shadow-[3px_3px_0_#0F172A]'} p-3.5">
               <div class="flex items-start gap-3 min-w-0">
@@ -3689,7 +3756,7 @@
                     <span class="px-2 py-0.5 border text-[11px] font-bold ${isPlan ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-emerald-700 bg-emerald-100 text-emerald-900'}">${isPlan ? '🗓️ แพลน' : '✅ ทำจริง'}</span>
                     <span class="text-xs font-bold text-slate-700 mono">${s.timeIn || '--:--'} – ${s.timeOut || '--:--'}</span>
                   </div>
-                  <div class="text-sm font-semibold text-slate-800 mt-1">${s.note || 'เวร OT'} <span class="text-slate-500 text-xs">(${s.hours} ชม. × ฿${s.rate})</span></div>
+                  <div class="text-sm font-semibold text-slate-800 mt-1">${s.note || 'เวร OT'} <span class="text-slate-500 text-xs">(คิด OT ${payH} ชม.${brkH > 0 ? ` • รวม ${rawH} หักพัก ${brkH}` : ''} × ฿${s.rate})</span></div>
                 </div>
               </div>
               <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
@@ -3867,9 +3934,9 @@
           <!-- 3 Crisp Summary Cards: Actual vs Planned vs Total If Planned -->
           <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="px-box-sm p-4 bg-emerald-50">
-              <div class="text-xs font-extrabold text-emerald-800">✅ ทำจริงแล้ว (${actHrs} ชม.)</div>
+              <div class="text-xs font-extrabold text-emerald-800">✅ ทำจริง (คิด OT ${actHrs} ชม.)</div>
               <div class="text-2xl font-extrabold num text-emerald-900 mt-1">${fmt(actMoney)}</div>
-              <div class="text-xs font-semibold text-emerald-800/90 mt-1.5">SIPH ${siphActHrs} ชม. • THB ${thbActHrs} ชม.</div>
+              <div class="text-xs font-semibold text-emerald-800/90 mt-1.5">ทำงานรวม ${rawActHrs} ชม. • หักพัก -${breakActHrs} ชม.</div>
             </div>
             <div class="px-box-sm p-4 bg-blue-50">
               <div class="text-xs font-extrabold text-blue-800">🗓️ แพลนไว้ (${planHrs} ชม.)</div>
@@ -3877,8 +3944,9 @@
               <div class="text-xs font-semibold text-blue-800/90 mt-1.5">SIPH ${siphPlanHrs} ชม. • THB ${thbPlanHrs} ชม.</div>
             </div>
             <div class="px-box-sm p-4 bg-violet-50">
-              <div class="text-xs font-extrabold text-violet-800">💎 ถ้าทำตามแพลนครบ (${allHrs} ชม.)</div>
+              <div class="text-xs font-extrabold text-violet-800">💎 รวมถ้าทำครบ (คิด OT ${allHrs} ชม.)</div>
               <div class="text-2xl font-extrabold num text-violet-900 mt-1">${fmt(allMoney)}</div>
+              <div class="text-[11px] font-semibold text-violet-800/90 mt-1">รวมทั้งหมด ${rawAllHrs} ชม. • หักพัก -${breakAllHrs} ชม.</div>
               <div class="text-xs font-semibold text-violet-800/90 mt-1.5">เป้าระดับ EXP ${xpPct}% <button onclick="jumpToOtCycle('${incomeYm}')" class="underline font-bold ml-1">ดูใบเสร็จ →</button></div>
             </div>
           </div>
@@ -4423,7 +4491,7 @@
       last4: document.getElementById('accLast4').value.trim() || '0000'
     };
     if (existing && existing.syncRole === 'ot') {
-      payload.baseBalance = Math.round(bal - getOtCumulativeUpTo(currentMonth));
+      payload.baseBalance = Math.round(bal - getOtCumulativeUpTo(currentMonth) - getCashflowNetForWalletUpTo(existing.id, currentMonth));
     }
     if (id) {
       const idx = state.accounts.findIndex(x => x.id === id);
@@ -4490,10 +4558,12 @@
       }
     });
 
-    // 2. Receipt-linked wallet (Make): include all cashflow entries
-    if (acc.syncRole === 'receipt') {
+    // 2. Cashflow entries assigned to this wallet (Make gets unassigned items too)
+    if (acc.type !== 'credit') {
       Object.keys(state.cashflow || {}).forEach(ym => {
         (state.cashflow[ym] || []).forEach(item => {
+          if (isInternalTransfer(item) && acc.syncRole !== 'receipt') return;
+          if (getItemWalletId(item) !== acc.id && !(acc.syncRole === 'receipt' && isInternalTransfer(item))) return;
           const isInc = item.type === 'income';
           list.push({
             date: item.date || `${ym}-01`,
@@ -4748,6 +4818,7 @@
     document.getElementById('addMainCatBox')?.classList.add('hidden');
     document.getElementById('addSubCatBox')?.classList.add('hidden');
     populateMainCategories();
+    populateCashWalletSelect();
     openModal('cashModal');
   }
   function openEditCashModal(id) {
@@ -4770,6 +4841,7 @@
     const matchedMain = list.find(c => c.label === item.mainCat);
     populateMainCategories(matchedMain ? matchedMain.id : undefined);
     if (item.subCat) populateSubCategories(item.subCat);
+    populateCashWalletSelect(item.walletId);
     const debtSel = document.getElementById('cashDebtId');
     if (debtSel && item.linkedDebtId) debtSel.value = item.linkedDebtId;
     openModal('cashModal');
@@ -4823,6 +4895,16 @@
     if (isCashRoomFrameSync()) note.classList.remove('hidden');
     else note.classList.add('hidden');
   }
+  function populateCashWalletSelect(selectedId) {
+    const sel = document.getElementById('cashWalletId');
+    if (!sel) return;
+    ensureMakeWallet();
+    const makeAcc = getReceiptWallet();
+    const wallets = (state.accounts || []).filter(a => a.type !== 'credit');
+    sel.innerHTML = wallets.map(a => `<option value="${a.id}">${a.name}${a.syncRole === 'receipt' ? ' (ค่าเริ่มต้น)' : (a.syncRole === 'ot' ? ' (รับ OT)' : '')}</option>`).join('');
+    if (selectedId && wallets.some(a => a.id === selectedId)) sel.value = selectedId;
+    else if (makeAcc) sel.value = makeAcc.id;
+  }
   function saveCashItem(e) {
     e.preventDefault();
     const type = document.getElementById('cashType').value;
@@ -4839,6 +4921,7 @@
     const linkedDebtId = (isDebtCat && debtSel) ? (debtSel.value || '') : '';
     const syncedRoomFrame = isCashRoomFrameSync();
     const status = document.getElementById('cashStatus')?.value === 'planned' ? 'planned' : 'actual';
+    const walletId = document.getElementById('cashWalletId')?.value || (getReceiptWallet()?.id || '');
     const editId = document.getElementById('cashEditId')?.value || '';
     const cashId = editId || ('c-' + Date.now());
 
@@ -4866,7 +4949,8 @@
           mainCat: mainObj ? mainObj.label : 'General',
           subCat: subSel.value || 'Item',
           linkedDebtId,
-          syncedRoomFrame
+          syncedRoomFrame,
+          walletId
         };
         toastMsg = `แก้ไขรายการ ${emoji} ${title} แล้ว`;
       }
@@ -4882,7 +4966,8 @@
         mainCat: mainObj ? mainObj.label : 'General',
         subCat: subSel.value || 'Item',
         linkedDebtId,
-        syncedRoomFrame
+        syncedRoomFrame,
+        walletId
       });
     }
 
@@ -5012,7 +5097,7 @@
         id: 'c-tf-' + Date.now(), date: txDate,
         title: note || `โอนจาก ${fromAcc.name} ไป ${toAcc.name}`,
         type: 'fixed', amount, emoji: '↗️', status: 'actual',
-        mainCat: 'Transfer / Save', subCat: `โอนไป ${toAcc.name}`,
+        isTransfer: true, mainCat: 'Transfer / Save', subCat: `โอนไป ${toAcc.name}`,
         linkedDebtId: '', linkedAccountId: toAcc.id, transferDir: 'out', transferAmount: amount
       });
       logWalletTx({ accountId: toAcc.id, date: txDate, kind: 'in', title: note || `รับโอนจาก ${fromAcc.name}`, amount, note: `โอนเข้าจาก ${fromAcc.name} · รอบบิล ${MONTH_LABELS[targetYm] || targetYm}` });
@@ -5023,7 +5108,7 @@
         id: 'c-tf-' + Date.now(), date: txDate,
         title: note || `โอนจาก ${fromAcc.name} เข้า ${toAcc.name}`,
         type: 'income', amount, emoji: '↙️', status: 'actual',
-        mainCat: 'Transfer / Save', subCat: `รับจาก ${fromAcc.name}`,
+        isTransfer: true, mainCat: 'Transfer / Save', subCat: `รับจาก ${fromAcc.name}`,
         linkedDebtId: '', linkedAccountId: fromAcc.id, transferDir: 'in', transferAmount: amount
       });
       logWalletTx({ accountId: fromAcc.id, date: txDate, kind: 'out', title: note || `โอนออกไปยัง ${toAcc.name}`, amount, note: `โอนไป ${toAcc.name} · รอบบิล ${MONTH_LABELS[targetYm] || targetYm}` });
@@ -5472,16 +5557,22 @@
     const [h2, m2] = tOut.split(':').map(Number);
     let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
     if (mins <= 0) mins += 24 * 60; // overnight shift support
-    const hrs = Math.round((mins / 60) * 100) / 100;
-    document.getElementById('otHours').value = hrs;
+    const rawHrs = Math.round((mins / 60) * 100) / 100;
+    const brk = rawHrs > 5 ? 1 : 0;
+    const payHrs = Math.max(0, Math.round((rawHrs - brk) * 100) / 100);
+    document.getElementById('otHours').value = payHrs;
     updateOtPreview();
   }
   function updateOtPreview() {
+    const tIn = document.getElementById('otTimeIn')?.value;
+    const tOut = document.getElementById('otTimeOut')?.value;
+    const rawHrs = (tIn && tOut) ? getOtRawHours({ timeIn: tIn, timeOut: tOut }) : (parseFloat(document.getElementById('otHours').value) || 0);
+    const brk = rawHrs > 5 ? 1 : 0;
     const hrs = parseFloat(document.getElementById('otHours').value) || 0;
     const rate = parseFloat(document.getElementById('otRate').value) || 0;
     const box = document.getElementById('otMoneyPreview');
     if (box) {
-      box.innerHTML = `<span>ยอดคำนวณ</span><span class="num text-base text-violet-700">${hrs} ชม. = ${fmt(hrs * rate)}</span>`;
+      box.innerHTML = `<span>${brk > 0 ? `รวม ${rawHrs} ชม. - พัก 1 ชม.` : 'ยอดคำนวณ (ไม่หักพัก)'}</span><span class="num text-base text-violet-700">${hrs} ชม. = ${fmt(hrs * rate)}</span>`;
     }
   }
   function saveOtShift(e) {
