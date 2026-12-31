@@ -388,6 +388,55 @@
       border-radius: 6px;
       box-shadow: 4px 4px 0px #0F172A;
     }
+    /* =====================================================
+       WORLD 06: CAR DECK (AUTOMOTIVE TELEMETRY LIGHT)
+       ===================================================== */
+    body[data-world="car"] {
+      background-color: #F4F6F9;
+      background-image:
+        linear-gradient(125deg, rgba(234, 88, 12, 0.045) 0%, transparent 38%, rgba(15, 23, 42, 0.03) 38%, transparent 72%),
+        radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+      background-size: 100% 100%, 20px 20px;
+      background-attachment: fixed;
+      color: #0F172A;
+    }
+    body[data-world="car"] .app-header {
+      background: #FFFFFF;
+      border-bottom: 4px solid #EA580C;
+      color: #0F172A;
+    }
+    .checkered-stripe {
+      height: 8px;
+      background-image:
+        linear-gradient(45deg, #0F172A 25%, transparent 25%),
+        linear-gradient(-45deg, #0F172A 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0F172A 75%),
+        linear-gradient(-45deg, transparent 75%, #0F172A 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+      background-color: #FFFFFF;
+    }
+    .racing-stripe {
+      height: 5px;
+      background: linear-gradient(90deg, #0F172A 0%, #0F172A 22%, #EA580C 22%, #EA580C 66%, #FACC15 66%, #FACC15 76%, #0F172A 76%, #0F172A 100%);
+    }
+    .car-panel {
+      background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
+      border: 2.5px solid #0F172A;
+      border-radius: 16px;
+      box-shadow: 6px 6px 0px #EA580C;
+      overflow: hidden;
+    }
+    .car-kpi {
+      background: #FFFFFF;
+      border: 2px solid #0F172A;
+      border-radius: 12px;
+      box-shadow: 3px 3px 0px #0F172A;
+    }
+    .car-pill-btn {
+      transition: all 0.14s ease;
+    }
+
 
     /* =====================================================
        SHARED NAV & TRANSITIONS
@@ -420,6 +469,9 @@
     body[data-world="debt"] .world-tab { color: #475569; border-radius: 8px; }
     body[data-world="debt"] .world-tab:hover { background: #E2E8F0; color: #0F172A; }
     body[data-world="debt"] .world-tab.active { background: #DC2626; color: #FFFFFF; border: 2px solid #0F172A; border-radius: 4px; box-shadow: 3px 3px 0 #0F172A; }
+    body[data-world="car"] .world-tab { color: #475569; border-radius: 8px; }
+    body[data-world="car"] .world-tab:hover { background: #FFEDD5; color: #9A3412; }
+    body[data-world="car"] .world-tab.active { background: #EA580C; color: #FFFFFF; border: 2px solid #0F172A; border-radius: 6px; box-shadow: 3px 3px 0 #0F172A; }
 
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -566,6 +618,9 @@
         </button>
         <button class="world-tab" data-tab="debt" onclick="switchWorld('debt')">
           <i data-lucide="credit-card" class="w-3.5 h-3.5"></i><span>DEBT DECK</span>
+        </button>
+        <button class="world-tab" data-tab="car" onclick="switchWorld('car')">
+          <i data-lucide="car" class="w-3.5 h-3.5"></i><span>CAR DECK</span>
         </button>
       </nav>
     </div>
@@ -803,6 +858,21 @@
           <label class="block text-xs font-extrabold text-rose-800">⚠️ เลือกบัตร / หนี้ที่จะตัดยอด (Sync → DEBT DECK)</label>
           <select id="cashDebtId" class="w-full px-3 py-2 border-2 border-slate-900 bg-white text-sm font-bold text-slate-900"></select>
           <div class="text-[11px] text-rose-700 font-medium">เมื่อบันทึกจ่ายจะไปลดหนี้ &amp; ลงประวัติในหน้า DEBT DECK ให้อัตโนมัติ</div>
+        </div>
+
+        <!-- Car Deck Sync Box (Optional for any expense) -->
+        <div id="cashCarLinkWrap" class="p-3 bg-orange-50 border-2 border-orange-500 space-y-1.5">
+          <label class="block text-xs font-extrabold text-orange-900">🚗 เชื่อมโยงหน้ารถ (Sync → CAR DECK)</label>
+          <select id="cashCarCat" class="w-full px-3 py-2 border-2 border-slate-900 bg-white text-sm font-bold text-slate-900">
+            <option value="">-- ไม่ลิงก์หน้ารถ --</option>
+            <option value="installment">🚗 ค่าผ่อนรถ (ตัดยอดวงเงินรถ)</option>
+            <option value="insurance">🛡️ ค่าประกันภัยรถยนต์</option>
+            <option value="tax">📄 พ.ร.บ. / ภาษีรถยนต์</option>
+            <option value="fuel">⛽ ค่าน้ำมัน / ชาร์จไฟ</option>
+            <option value="service">🔧 เช็กระยะ / ซ่อมบำรุง</option>
+            <option value="other">🧰 อื่นๆ เกี่ยวกับรถ</option>
+          </select>
+          <div class="text-[11px] text-orange-800 font-medium">เมื่อบันทึกจ่ายจริงจะไปแสดงในรายละเอียดรายเดือนของ <strong>CAR DECK</strong> อัตโนมัติ (เฉพาะค่าผ่อนรถจะหักยอดคงเหลือ)</div>
         </div>
 
         <!-- Room Fund Sync Notice (Frame Only) -->
@@ -1296,17 +1366,18 @@
   <div id="debtTxModal" class="modal-backdrop">
     <div class="w-full max-w-md warn-card w-full max-w-md bg-white text-slate-900 p-6 shadow-2xl max-h-[92vh] overflow-y-auto overflow-x-hidden">
       <div class="flex items-center justify-between pb-3 mb-4 border-b-2 border-dashed border-rose-200">
-        <h3 class="font-extrabold text-lg text-rose-700">บันทึกรายการบัตร / หนี้</h3>
+        <h3 id="debtTxModalTitle" class="font-extrabold text-lg text-rose-700">บันทึกรายการบัตร / หนี้</h3>
         <button onclick="closeModal('debtTxModal')" class="p-1.5 rounded-lg hover:bg-rose-50"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="saveDebtTx(event)" class="space-y-3.5">
+        <input id="debtTxEditId" type="hidden" />
         <div>
           <label class="block text-xs font-extrabold text-slate-700 mb-1">เลือกบัตร / หนี้</label>
           <select id="debtTxCard" required class="w-full h-[44px] px-3 rounded-xl border-2 border-slate-900 text-sm font-bold bg-white"></select>
         </div>
         <div>
           <label class="block text-xs font-extrabold text-slate-700 mb-1.5">ประเภทรายการ</label>
-          <select id="debtTxKind" required class="w-full h-[44px] px-3 rounded-xl border-2 border-slate-900 text-sm font-extrabold bg-white">
+          <select id="debtTxKind" onchange="toggleDebtTxCarWrap()" required class="w-full h-[44px] px-3 rounded-xl border-2 border-slate-900 text-sm font-extrabold bg-white">
             <option value="payment">✅ จ่ายบัตร / ลดหนี้ (-)</option>
             <option value="charge">⚠️ ใช้บัตร / หนี้เพิ่ม (+)</option>
             <option value="interest">📈 กรอกดอกเบี้ยเดือนนี้ (+)</option>
@@ -1326,9 +1397,136 @@
           <label class="block text-xs font-extrabold text-slate-700 mb-1">หมายเหตุ (ไม่บังคับ)</label>
           <input id="debtTxNote" placeholder="เช่น จ่ายขั้นต่ำ, ช้อปออนไลน์, ดอกเบี้ย ธ.ค." class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-900 text-sm bg-white" />
         </div>
+        <div id="debtTxCarLinkWrap" class="hidden p-3 rounded-xl bg-orange-50 border-2 border-orange-500 space-y-1.5">
+          <label class="block text-xs font-extrabold text-orange-900">🚗 เกี่ยวกับรถ (Sync → CAR DECK)</label>
+          <select id="debtTxCarCat" class="w-full px-3 py-2 border-2 border-slate-900 rounded-lg bg-white text-sm font-bold text-slate-900">
+            <option value="">-- ไม่เกี่ยวกับรถ --</option>
+            <option value="installment">🚗 ค่าผ่อนรถ (ตัดยอดวงเงินรถ)</option>
+            <option value="insurance">🛡️ ค่าประกันภัยรถยนต์</option>
+            <option value="tax">📄 พ.ร.บ. / ภาษีรถยนต์</option>
+            <option value="fuel">⛽ ค่าน้ำมัน / ชาร์จไฟ</option>
+            <option value="service">🔧 เช็กระยะ / ซ่อมบำรุง</option>
+            <option value="other">🧰 อื่นๆ เกี่ยวกับรถ</option>
+          </select>
+          <div class="text-[11px] text-orange-800 font-medium">รายการใช้บัตรนี้จะไปโชว์ในรายละเอียดรายเดือนของหน้า <strong>CAR DECK</strong> อัตโนมัติ</div>
+        </div>
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeModal('debtTxModal')" class="flex-1 py-2.5 rounded-xl border-2 border-slate-300 font-bold text-sm">ยกเลิก</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 text-white font-extrabold text-sm">บันทึกรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CAR DECK Entry Modal -->
+  <div id="carEntryModal" class="modal-backdrop">
+    <div class="w-full max-w-md bg-white text-slate-900 border-[3px] border-slate-900 rounded-2xl shadow-[6px_6px_0_#EA580C] overflow-hidden">
+      <div class="checkered-stripe"></div>
+      <div class="flex items-center justify-between px-5 py-3.5 border-b-2 border-slate-900 bg-orange-50">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🚗</span>
+          <h3 id="carEntryModalTitle" class="font-extrabold text-sm tracking-wide">บันทึกรายการเกี่ยวกับรถ</h3>
+        </div>
+        <button type="button" onclick="closeModal('carEntryModal')" class="p-1 rounded-lg hover:bg-orange-100 text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveCarEntry(event)" class="p-5 space-y-3.5">
+        <input id="carEntryEditId" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">วันที่</label>
+            <input id="carEntryDate" type="date" required class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-semibold bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">จำนวนเงิน (฿)</label>
+            <input id="carEntryAmount" type="number" step="0.01" min="0" required placeholder="0" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase mono">หมวดหมู่</label>
+          <select id="carEntryCat" class="mt-1 w-full px-3 py-2.5 border-2 border-slate-900 rounded-lg text-sm font-bold bg-white">
+            <option value="installment">🚗 ค่าผ่อนรถ (หักวงเงินคงเหลือ)</option>
+            <option value="insurance">🛡️ ค่าประกันภัยรถยนต์</option>
+            <option value="tax">📄 พ.ร.บ. / ภาษีรถยนต์</option>
+            <option value="fuel">⛽ ค่าน้ำมัน / ชาร์จไฟ</option>
+            <option value="service">🔧 เช็กระยะ / ซ่อมบำรุง</option>
+            <option value="other">🧰 อื่นๆ เกี่ยวกับรถ</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase mono">รายละเอียด / ชื่อรายการ</label>
+          <input id="carEntryTitle" required placeholder="เช่น ค่างวดรถ ม.ค., ต่อประกันชั้น 1" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm bg-white" />
+        </div>
+        <div>
+          <label class="text-[11px] font-bold text-slate-600 uppercase mono">หมายเหตุ (ถ้ามี)</label>
+          <input id="carEntryNote" placeholder="เช่น งวดที่ 12/72, เลขไมล์ 25,000 กม." class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-slate-50" />
+        </div>
+        <div class="text-[11px] text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 font-medium">
+          💡 รายการที่บันทึกตรงนี้จะเก็บในหน้า <strong>CAR DECK</strong> เท่านั้น (ไม่ตัดยอดกระเป๋าเงิน VAULT) หากอยากให้ตัดกระเป๋าด้วย ให้บันทึกผ่านหน้า <strong>RECEIPT</strong> แล้วเลือกช่อง <strong>เชื่อมโยงหน้ารถ</strong>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('carEntryModal')" class="flex-1 py-2.5 rounded-xl border-2 border-slate-900 bg-white font-bold text-sm hover:bg-slate-100">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl border-2 border-slate-900 bg-orange-600 hover:bg-orange-500 text-white font-extrabold text-sm shadow-[3px_3px_0_#0F172A]">บันทึกรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CAR DECK Config Modal -->
+  <div id="carConfigModal" class="modal-backdrop">
+    <div class="w-full max-w-md bg-white text-slate-900 border-[3px] border-slate-900 rounded-2xl shadow-[6px_6px_0_#0F172A] overflow-hidden">
+      <div class="racing-stripe"></div>
+      <div class="flex items-center justify-between px-5 py-3.5 border-b-2 border-slate-900 bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">⚙️</span>
+          <h3 class="font-extrabold text-sm">ตั้งค่าข้อมูลรถ &amp; วงเงินผ่อน</h3>
+        </div>
+        <button type="button" onclick="closeModal('carConfigModal')" class="p-1 rounded-lg hover:bg-slate-200 text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form onsubmit="saveCarConfig(event)" class="p-5 space-y-3.5">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ชื่อรถ / รุ่น</label>
+            <input id="carCfgName" required placeholder="เช่น Honda Civic, Toyota Yaris" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-bold bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ทะเบียน</label>
+            <input id="carCfgPlate" placeholder="กข 1234" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-bold bg-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">วงเงินตั้งต้น (฿)</label>
+            <input id="carCfgLoanTotal" type="number" step="1" min="0" required class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ยอดผ่อนไปแล้วก่อนใช้แอป (฿)</label>
+            <input id="carCfgPriorPaid" type="number" step="1" min="0" placeholder="0" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ยอดเรียกเก็บ/เดือน (฿)</label>
+            <input id="carCfgBilledAmount" type="number" step="1" min="0" placeholder="9435" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ยอดจ่ายจริง/เดือน (฿)</label>
+            <input id="carCfgMonthlyTarget" type="number" step="1" min="0" placeholder="9500" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">ผ่อนไปแล้ว (งวด)</label>
+            <input id="carCfgPriorPaidMonths" type="number" step="1" min="0" placeholder="39" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600 uppercase mono">จำนวนงวดทั้งหมด</label>
+            <input id="carCfgTotalMonths" type="number" step="1" min="0" placeholder="84" class="mt-1 w-full px-3 py-2 border-2 border-slate-900 rounded-lg text-sm font-extrabold num bg-white" />
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500">นับยอดยกมาถึง <strong>ธ.ค. 69 (39 งวด)</strong> · รายการค่าผ่อนรถใหม่ที่เพิ่มจากเดือน ม.ค. 70 เป็นต้นไปจะบวกเพิ่มงวดและหักยอดคงเหลืออัตโนมัติ</p>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closeModal('carConfigModal')" class="flex-1 py-2.5 rounded-xl border-2 border-slate-900 bg-white font-bold text-sm hover:bg-slate-100">ยกเลิก</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-[3px_3px_0_#EA580C]">บันทึกการตั้งค่า</button>
         </div>
       </form>
     </div>
@@ -1435,7 +1633,8 @@
     blueprint: { badge: 'ROOM FUND', sub: 'Monthly ฿3,000 × 4 Room Pool, Rent & Utility Ledger', iconBg: '#2563EB' },
     cafe:      { badge: 'SHARED BILLS',   sub: 'Monthly Shared Food & Household Items — Who Paid, Splits & Net Refunds', iconBg: '#DB2777' },
     quest:     { badge: 'OT QUEST',  sub: 'Retro Pixel RPG Calendar (M → 28 M+1 → M+2)', iconBg: '#7C3AED' },
-    debt:      { badge: 'DEBT DECK', sub: 'Credit Cards, Charges, Payments & Monthly Interest', iconBg: '#E11D48' }
+    debt:      { badge: 'DEBT DECK', sub: 'Credit Cards, Charges, Payments & Monthly Interest', iconBg: '#E11D48' },
+    car:       { badge: 'CAR DECK',  sub: 'Car Loan Gauge, Insurance & Monthly Vehicle Ledger', iconBg: '#EA580C' }
   };
 
 
@@ -1512,7 +1711,7 @@
     }
     return baseYm;
   }
-  const isCalendarWorld = w => w === 'quest' || w === 'cafe';
+  const isCalendarWorld = w => w === 'quest' || w === 'cafe' || w === 'car';
   let billingMonth = clampMonthYm(getCurrentCycleYmInit());
   let calendarMonth = clampMonthYm(getRealCalendarYm());
   let currentMonth = billingMonth;
@@ -1820,6 +2019,7 @@
     if (world === 'cafe') badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pink-600 text-white border-2 border-slate-900 whitespace-nowrap';
     if (world === 'quest') badge.className = 'text-[10px] font-bold px-2 py-0.5 bg-violet-600 text-white border-2 border-slate-900 pixel-font whitespace-nowrap';
     if (world === 'debt') badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 bg-red-600 text-white border-2 border-slate-900 mono whitespace-nowrap';
+    if (world === 'car') badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded bg-orange-600 text-white border-2 border-slate-900 mono whitespace-nowrap';
 
     document.querySelectorAll('.world-tab').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === world));
     playSound(world === 'quest' ? 'coin' : 'tick');
@@ -1847,6 +2047,7 @@
     else if (activeWorld === 'cafe') renderCafe(container);
     else if (activeWorld === 'quest') renderQuest(container);
     else if (activeWorld === 'debt') renderDebt(container);
+    else if (activeWorld === 'car') renderCarDeck(container);
     if (window.lucide) lucide.createIcons();
   }
 
@@ -2102,6 +2303,7 @@
       else mealTotalMonth += Number(m.amount);
     });
     const otMonthTotal = getOtTotalForMonth(currentMonth);
+    const carSummary = getCarSummary(calendarMonth);
 
     el.innerHTML = `
       <div class="fade-world space-y-6">
@@ -2291,6 +2493,55 @@
                 <div class="text-2xl font-extrabold num text-pink-300">${fmt(totalDebt)}</div>
               </div>
             </button>
+            <button onclick="switchWorld('car')" class="text-left rounded-2xl bg-gradient-to-br from-white via-orange-50/40 to-amber-50/50 text-slate-900 border-[2.5px] border-slate-900 shadow-[5px_5px_0_#EA580C] hover:-translate-y-1 transition overflow-hidden sm:col-span-2 lg:col-span-3">
+              <div class="checkered-stripe"></div>
+              <div class="p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-orange-600 text-white tracking-wider">CAR DECK</span>
+                    <span class="text-xs font-extrabold text-slate-700">${carSummary.cfg.name}${carSummary.cfg.plate ? ` · ${carSummary.cfg.plate}` : ''}</span>
+                  </div>
+                  <span class="mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">ผ่อนแล้ว ${carSummary.paidMonths}/${carSummary.totalMonths} งวด (${carSummary.pctPaid.toFixed(1)}%)</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center mt-3">
+                  <!-- Studio Car Showcase -->
+                  <div class="md:col-span-5 flex items-center justify-center bg-white rounded-2xl border-2 border-slate-900/10 py-2 px-3 shadow-inner">
+                    <img src="data:image/jpeg;base64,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" alt="${carSummary.cfg.name}" class="w-full max-w-[300px] h-auto object-contain mix-blend-multiply select-none pointer-events-none" />                  </div>
+
+                  <!-- Main Remaining Figures -->
+                  <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 items-center">
+                    <div class="bg-white rounded-xl p-3 border-2 border-orange-200">
+                      <div class="text-[10px] font-bold text-orange-700 uppercase mono">ยอดคงเหลือ</div>
+                      <div class="text-xl sm:text-2xl font-extrabold num text-orange-700 leading-tight mt-0.5">${fmt(carSummary.remaining)}</div>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border-2 border-slate-900">
+                      <div class="text-[10px] font-bold text-slate-600 uppercase mono">เดือนคงเหลือ</div>
+                      <div class="text-xl sm:text-2xl font-extrabold num text-slate-900 leading-tight mt-0.5">${carSummary.remainingMonths} <span class="text-xs font-bold text-slate-500">เดือน</span></div>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 bg-emerald-50/70 rounded-xl p-3 border border-emerald-200">
+                      <div class="text-[10px] font-bold text-emerald-700 uppercase mono">ผ่อนไปแล้ว</div>
+                      <div class="text-base sm:text-lg font-extrabold num text-emerald-800 leading-tight mt-0.5">${fmt(carSummary.paidTotal)}</div>
+                      <div class="text-[10px] font-semibold text-slate-500 mt-0.5">จ่ายเดือนนี้ ${fmt(carSummary.monthTotal)}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Road Progress Bar with mini car & finish flag -->
+                <div class="mt-4 pt-1">
+                  <div class="relative h-3.5 bg-slate-200 rounded-full border border-slate-900/20 overflow-visible">
+                    <div class="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-emerald-500 transition-all" style="width:${Math.min(100, carSummary.pctPaid)}%"></div>
+                    <span class="absolute -top-3.5 -translate-x-1/2 text-base leading-none pointer-events-none select-none" style="left:${Math.max(4, Math.min(96, carSummary.pctPaid))}%">🚗</span>
+                    <span class="absolute -top-3.5 -right-0.5 text-sm leading-none pointer-events-none select-none">🏁</span>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 mono mt-1.5">
+                    <span>เริ่มต้น (0%)</span>
+                    <span>เรียกเก็บ ${fmt(carSummary.cfg.billedAmount)} / จ่ายจริง ${fmt(carSummary.cfg.monthlyTarget)}</span>
+                    <span>หมดงวด (${fmt(carSummary.loanTotal)})</span>
+                  </div>
+                </div>
+              </div>
+            </button>
           </div>
         </section>
       </div>
@@ -2449,7 +2700,7 @@
           <span class="text-base leading-none mt-0.5 shrink-0">${item.emoji || '🧾'}</span>
           <div class="min-w-0">
             <div class="truncate font-semibold flex items-center gap-1.5">${isPlanned ? '<span class="px-1.5 py-0.5 bg-amber-200 text-amber-950 border border-amber-500 text-[9px] font-extrabold mono shrink-0">แพลน</span>' : ''}<span class="truncate">${item.title}</span></div>
-            <div class="text-[10px] text-slate-500 mono truncate">${item.date ? `<span class="text-slate-600 font-bold">${item.date.slice(8)}/${item.date.slice(5,7)}</span> · ` : ''}${item.mainCat || 'General'} › ${item.subCat || 'Item'}${item.linkedDebtId && !isPlanned ? ' <span class="text-rose-600 font-bold">• ตัดหนี้แล้ว</span>' : ''}${item.syncedRoomFrame && !isPlanned ? ' <span class="text-blue-700 font-bold">• ติ๊ก Frame จ่ายแล้ว</span>' : ''}${item.linkedAccountId ? (item.transferDir === 'in' ? ' <span class="text-indigo-700 font-bold">• โอนเข้า Make</span>' : ' <span class="text-sky-700 font-bold">• โอนออกจาก Make</span>') : ''}</div>
+            <div class="text-[10px] text-slate-500 mono truncate">${item.date ? `<span class="text-slate-600 font-bold">${item.date.slice(8)}/${item.date.slice(5,7)}</span> · ` : ''}${item.mainCat || 'General'} › ${item.subCat || 'Item'}${item.linkedDebtId && !isPlanned ? ' <span class="text-rose-600 font-bold">• ตัดหนี้แล้ว</span>' : ''}${item.carCat ? ` <span class="text-orange-700 font-bold">• ${CAR_CAT_META[item.carCat]?.short || 'รถ'}</span>` : ''}${item.syncedRoomFrame && !isPlanned ? ' <span class="text-blue-700 font-bold">• ติ๊ก Frame จ่ายแล้ว</span>' : ''}${item.linkedAccountId ? (item.transferDir === 'in' ? ' <span class="text-indigo-700 font-bold">• โอนเข้า Make</span>' : ' <span class="text-sky-700 font-bold">• โอนออกจาก Make</span>') : ''}</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -4439,11 +4690,13 @@
                         <div class="flex items-center gap-1.5 text-xs font-extrabold">
                           <span>${kindMeta.icon} ${kindMeta.label}</span>
                           <span class="text-slate-500 font-semibold truncate">• ${card ? card.name : 'บัตรที่ถูกลบ'}</span>
+                          ${t.carCat && CAR_CAT_META[t.carCat] ? `<span class="px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-300 text-[9px] font-extrabold shrink-0">${CAR_CAT_META[t.carCat].emoji} ${CAR_CAT_META[t.carCat].short}</span>` : ''}
                         </div>
                         <div class="text-[11px] font-semibold text-slate-600 mt-0.5">${formatThaiDateFull(t.date)}${t.note ? ` • ${t.note}` : ''}</div>
                       </div>
-                      <div class="flex items-center gap-1.5 shrink-0">
-                        <span class="font-extrabold num text-sm ${kindMeta.amtCls}">${kindMeta.sign}${fmt(t.amount)}</span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <span class="font-extrabold num text-sm ${kindMeta.amtCls} mr-0.5">${kindMeta.sign}${fmt(t.amount)}</span>
+                        <button onclick="openEditDebtTxModal('${t.id}')" class="p-1 text-slate-400 hover:text-slate-900" title="แก้ไขรายการ"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                         <button onclick="deleteDebtTx('${t.id}')" class="p-1 text-slate-400 hover:text-rose-600" title="ลบรายการ"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                       </div>
                     </div>
@@ -4961,6 +5214,10 @@
     document.getElementById('addSubCatBox')?.classList.add('hidden');
     populateMainCategories();
     populateCashWalletSelect();
+    const carSel = document.getElementById('cashCarCat');
+    if (carSel) carSel.value = '';
+    const carWrap = document.getElementById('cashCarLinkWrap');
+    if (carWrap) carWrap.classList.remove('hidden');
     openModal('cashModal');
   }
   function openEditCashModal(id) {
@@ -4986,6 +5243,10 @@
     populateCashWalletSelect(item.walletId);
     const debtSel = document.getElementById('cashDebtId');
     if (debtSel && item.linkedDebtId) debtSel.value = item.linkedDebtId;
+    const carSel = document.getElementById('cashCarCat');
+    if (carSel) carSel.value = item.carCat || '';
+    const carWrap = document.getElementById('cashCarLinkWrap');
+    if (carWrap) carWrap.classList.toggle('hidden', item.type === 'income');
     openModal('cashModal');
   }
   function populateMainCategories(selectId) {
@@ -5018,6 +5279,8 @@
         debtSel.innerHTML = '';
       }
     }
+    const carWrap = document.getElementById('cashCarLinkWrap');
+    if (carWrap) carWrap.classList.toggle('hidden', type === 'income');
     updateCashRoomSyncNotice();
   }
   function isCashRoomFrameSync() {
@@ -5061,6 +5324,8 @@
     const isDebtCat = type !== 'income' && (mainId === 'finance' || mainId === 'debt_pay');
     const debtSel = document.getElementById('cashDebtId');
     const linkedDebtId = (isDebtCat && debtSel) ? (debtSel.value || '') : '';
+    const carCatRaw = document.getElementById('cashCarCat')?.value || '';
+    const carCat = type !== 'income' ? carCatRaw : '';
     const syncedRoomFrame = isCashRoomFrameSync();
     const status = document.getElementById('cashStatus')?.value === 'planned' ? 'planned' : 'actual';
     const walletId = document.getElementById('cashWalletId')?.value || (getReceiptWallet()?.id || '');
@@ -5092,6 +5357,7 @@
           mainCat: mainObj ? mainObj.label : 'General',
           subCat: subSel.value || 'Item',
           linkedDebtId,
+          carCat,
           syncedRoomFrame,
           walletId
         };
@@ -5109,6 +5375,7 @@
         mainCat: mainObj ? mainObj.label : 'General',
         subCat: subSel.value || 'Item',
         linkedDebtId,
+        carCat,
         syncedRoomFrame,
         walletId
       });
@@ -5836,6 +6103,10 @@
   }
   function openDebtTxModal(defaultCardId, defaultKind) {
     if (!state.debts.length) { showToast('กรุณาเพิ่มบัตร/หนี้ก่อน'); return; }
+    const editEl = document.getElementById('debtTxEditId');
+    if (editEl) editEl.value = '';
+    const titleEl = document.getElementById('debtTxModalTitle');
+    if (titleEl) titleEl.textContent = 'บันทึกรายการบัตร / หนี้';
     const sel = document.getElementById('debtTxCard');
     sel.innerHTML = state.debts.map(d => `<option value="${d.id}">${d.name} (••${d.code})</option>`).join('');
     if (defaultCardId) sel.value = defaultCardId;
@@ -5843,17 +6114,71 @@
     document.getElementById('debtTxAmount').value = '';
     document.getElementById('debtTxDate').value = getTodayStr();
     document.getElementById('debtTxNote').value = '';
+    const carSel = document.getElementById('debtTxCarCat');
+    if (carSel) carSel.value = '';
+    toggleDebtTxCarWrap();
     openModal('debtTxModal');
+  }
+  function openEditDebtTxModal(txId) {
+    const tx = getDebtTxs().find(x => x.id === txId);
+    if (!tx || !state.debts.length) return;
+    const editEl = document.getElementById('debtTxEditId');
+    if (editEl) editEl.value = tx.id;
+    const titleEl = document.getElementById('debtTxModalTitle');
+    if (titleEl) titleEl.textContent = 'แก้ไขรายการบัตร / หนี้';
+    const sel = document.getElementById('debtTxCard');
+    sel.innerHTML = state.debts.map(d => `<option value="${d.id}">${d.name} (••${d.code})</option>`).join('');
+    sel.value = tx.debtId || '';
+    document.getElementById('debtTxKind').value = tx.kind || 'charge';
+    document.getElementById('debtTxAmount').value = tx.amount != null ? tx.amount : '';
+    document.getElementById('debtTxDate').value = tx.date || getTodayStr();
+    document.getElementById('debtTxNote').value = tx.note || '';
+    const carSel = document.getElementById('debtTxCarCat');
+    if (carSel) carSel.value = tx.carCat || '';
+    toggleDebtTxCarWrap();
+    openModal('debtTxModal');
+  }
+  function toggleDebtTxCarWrap() {
+    const kind = document.getElementById('debtTxKind')?.value || 'payment';
+    const wrap = document.getElementById('debtTxCarLinkWrap');
+    if (wrap) wrap.classList.toggle('hidden', kind !== 'charge');
   }
   function saveDebtTx(e) {
     e.preventDefault();
+    const editId = document.getElementById('debtTxEditId')?.value || '';
     const debtId = document.getElementById('debtTxCard').value;
     const kind = document.getElementById('debtTxKind').value;
     const amount = parseFloat(document.getElementById('debtTxAmount').value) || 0;
     const date = document.getElementById('debtTxDate').value;
     const note = document.getElementById('debtTxNote').value.trim();
+    const carCat = kind === 'charge' ? (document.getElementById('debtTxCarCat')?.value || '') : '';
     const d = state.debts.find(x => x.id === debtId);
     if (!d || amount <= 0) return;
+
+    const list = getDebtTxs();
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx !== -1) {
+        const prev = list[idx];
+        const prevCard = state.debts.find(x => x.id === prev.debtId);
+        if (prevCard) {
+          if (prev.kind === 'payment') { prevCard.balance += Number(prev.amount) || 0; if (prevCard.balance > 0) prevCard.paidOffYm = null; }
+          else { prevCard.balance = Math.max(0, prevCard.balance - (Number(prev.amount) || 0)); }
+        }
+        if (kind === 'payment') {
+          d.balance = Math.max(0, d.balance - amount);
+          if (d.balance <= 0) d.paidOffYm = (date || getTodayStr()).slice(0, 7);
+        } else {
+          d.balance = d.balance + amount;
+          if (d.balance > 0) d.paidOffYm = null;
+        }
+        list[idx] = { ...prev, debtId, date, kind, amount, note, carCat };
+      }
+      persistState(); closeModal('debtTxModal'); playSound('stamp');
+      showToast(`แก้ไขรายการบัตรเรียบร้อยแล้ว`);
+      renderCurrentWorld();
+      return;
+    }
 
     if (kind === 'payment') {
       d.balance = Math.max(0, d.balance - amount);
@@ -5863,7 +6188,7 @@
       if (d.balance > 0) d.paidOffYm = null;
     }
 
-    getDebtTxs().unshift({ id: 'dt-' + Date.now(), debtId, date, kind, amount, note });
+    list.unshift({ id: 'dt-' + Date.now(), debtId, date, kind, amount, note, carCat });
     persistState(); closeModal('debtTxModal'); playSound('stamp');
     if (kind === 'payment' && d.balance === 0) coolConfetti();
     showToast(kind === 'payment' ? `จ่ายบัตรลดหนี้ ${fmt(amount)} แล้ว!` : kind === 'interest' ? `บันทึกดอกเบี้ย ${fmt(amount)} แล้ว` : `บันทึกใช้บัตรเพิ่ม ${fmt(amount)} แล้ว`);
@@ -6135,6 +6460,485 @@
     };
     reader.readAsText(file);
   }
+
+  /* =========================================================
+     WORLD 06: CAR DECK (AUTOMOTIVE TELEMETRY & MONTHLY LEDGER)
+     ========================================================= */
+  const CAR_CAT_META = {
+    installment: { label: 'ค่าผ่อนรถ', short: 'ผ่อนรถ', emoji: '🚗', color: '#EA580C', bg: 'bg-orange-100 text-orange-900 border-orange-300' },
+    insurance:   { label: 'ค่าประกันภัย', short: 'ประกันรถ', emoji: '🛡️', color: '#2563EB', bg: 'bg-blue-100 text-blue-900 border-blue-300' },
+    tax:         { label: 'พ.ร.บ. / ภาษี', short: 'ภาษีรถ', emoji: '📄', color: '#7C3AED', bg: 'bg-violet-100 text-violet-900 border-violet-300' },
+    fuel:        { label: 'ค่าน้ำมัน / ชาร์จไฟ', short: 'น้ำมัน', emoji: '⛽', color: '#D97706', bg: 'bg-amber-100 text-amber-900 border-amber-300' },
+    service:     { label: 'เช็กระยะ / ซ่อมบำรุง', short: 'ซ่อม/เช็ก', emoji: '🔧', color: '#0F766E', bg: 'bg-teal-100 text-teal-900 border-teal-300' },
+    other:       { label: 'อื่นๆ เกี่ยวกับรถ', short: 'รถอื่นๆ', emoji: '🧰', color: '#475569', bg: 'bg-slate-100 text-slate-800 border-slate-300' }
+  };
+  let activeCarCatFilter = 'all';
+
+  function getCarConfig() {
+    const isEmptyDummy = state.car && state.car.name === 'My Car' && Number(state.car.loanTotal) === 600000 && Number(state.car.priorPaid) === 0 && !state.car.totalMonths;
+    if (!state.car || typeof state.car !== 'object' || isEmptyDummy) {
+      state.car = {
+        name: 'My Car',
+        plate: '',
+        loanTotal: 794455,       // ผ่อนแล้ว 370,500 + คงเหลือ 423,955
+        priorPaid: 370500,       // 39 งวด (ถึง ธ.ค. 69) × 9,500
+        billedAmount: 9435,      // ยอดเรียกเก็บต่อเดือน
+        monthlyTarget: 9500,     // ยอดจ่ายจริงต่อเดือน
+        totalMonths: 84,         // 39 + 45 งวด
+        priorPaidMonths: 39,     // ผ่อนมาแล้ว 39 เดือน
+        priorPaidThrough: '2026-12'
+      };
+    }
+    if (typeof state.car.loanTotal !== 'number' || Number.isNaN(state.car.loanTotal)) state.car.loanTotal = 794455;
+    if (typeof state.car.priorPaid !== 'number' || Number.isNaN(state.car.priorPaid)) state.car.priorPaid = 370500;
+    if (typeof state.car.billedAmount !== 'number' || Number.isNaN(state.car.billedAmount)) state.car.billedAmount = 9435;
+    if (typeof state.car.monthlyTarget !== 'number' || Number.isNaN(state.car.monthlyTarget)) state.car.monthlyTarget = 9500;
+    if (typeof state.car.totalMonths !== 'number' || Number.isNaN(state.car.totalMonths)) state.car.totalMonths = 84;
+    if (typeof state.car.priorPaidMonths !== 'number' || Number.isNaN(state.car.priorPaidMonths)) state.car.priorPaidMonths = 39;
+    return state.car;
+  }
+  function getCarTxs() {
+    if (!Array.isArray(state.carTxs)) state.carTxs = [];
+    return state.carTxs;
+  }
+  function collectAllCarEntries() {
+    const entries = [];
+    // 1. Direct CAR DECK entries
+    getCarTxs().forEach(tx => {
+      const dateStr = tx.date || getTodayStr();
+      entries.push({
+        id: tx.id,
+        source: 'car',
+        date: dateStr,
+        calYm: dateStr.slice(0, 7),
+        cat: CAR_CAT_META[tx.cat] ? tx.cat : 'other',
+        title: tx.title || 'รายการเกี่ยวกับรถ',
+        note: tx.note || '',
+        amount: Math.abs(Number(tx.amount) || 0),
+        isPlanned: false
+      });
+    });
+    // 2. Linked RECEIPT entries (grouped by REAL calendar month of item.date)
+    Object.keys(state.cashflow || {}).forEach(cfYm => {
+      (state.cashflow[cfYm] || []).forEach(item => {
+        if (!item || isInternalTransfer(item) || !item.carCat || !CAR_CAT_META[item.carCat]) return;
+        const dateStr = item.date || `${cfYm}-01`;
+        const wAcc = (state.accounts || []).find(a => a.id === getItemWalletId(item));
+        entries.push({
+          id: item.id,
+          source: 'receipt',
+          receiptYm: cfYm,
+          date: dateStr,
+          calYm: dateStr.slice(0, 7),
+          cat: item.carCat,
+          title: item.title || CAR_CAT_META[item.carCat].label,
+          note: wAcc ? `กระเป๋า: ${wAcc.name}` : 'จาก RECEIPT',
+          amount: Math.abs(Number(item.amount) || 0),
+          isPlanned: item.status === 'planned'
+        });
+      });
+    });
+    // 3. Linked DEBT DECK charges (charge with carCat)
+    getDebtTxs().forEach(tx => {
+      if (!tx || tx.kind !== 'charge' || !tx.carCat || !CAR_CAT_META[tx.carCat]) return;
+      const dateStr = tx.date || getTodayStr();
+      const dObj = (state.debts || []).find(d => d.id === tx.debtId);
+      entries.push({
+        id: tx.id,
+        source: 'debt',
+        debtId: tx.debtId,
+        date: dateStr,
+        calYm: dateStr.slice(0, 7),
+        cat: tx.carCat,
+        title: tx.note || `${CAR_CAT_META[tx.carCat].label} (รูดบัตร)`,
+        note: dObj ? `บัตร: ${dObj.name}` : 'จาก DEBT DECK',
+        amount: Math.abs(Number(tx.amount) || 0),
+        isPlanned: false
+      });
+    });
+    return entries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  }
+  function getCarSummary(calYm) {
+    const cfg = getCarConfig();
+    const all = collectAllCarEntries();
+    const actualAll = all.filter(e => !e.isPlanned);
+    const paidInstallmentEntries = actualAll.filter(e => e.cat === 'installment').reduce((s, e) => s + e.amount, 0);
+    const loanTotal = Math.max(0, Number(cfg.loanTotal) || 0);
+    const paidTotal = Math.max(0, (Number(cfg.priorPaid) || 0) + paidInstallmentEntries);
+    const remaining = Math.max(0, loanTotal - paidTotal);
+    const pctPaid = loanTotal > 0 ? Math.min(100, (paidTotal / loanTotal) * 100) : 0;
+    const totalInsuranceAll = actualAll.filter(e => e.cat === 'insurance').reduce((s, e) => s + e.amount, 0);
+    const totalOtherAll = actualAll.filter(e => e.cat !== 'installment' && e.cat !== 'insurance').reduce((s, e) => s + e.amount, 0);
+    const newInstCount = actualAll.filter(e => e.cat === 'installment' && (!cfg.priorPaidThrough || e.calYm > cfg.priorPaidThrough)).length;
+    const paidMonths = Math.max(0, (Number(cfg.priorPaidMonths) || 0) + newInstCount);
+    const totalMonths = Math.max(paidMonths, Number(cfg.totalMonths) || 0);
+    const remainingMonths = Math.max(0, totalMonths - paidMonths);
+    const monthEntries = all.filter(e => e.calYm === calYm);
+    const monthTotal = monthEntries.filter(e => !e.isPlanned).reduce((s, e) => s + e.amount, 0);
+    const monthPlanned = monthEntries.filter(e => e.isPlanned).reduce((s, e) => s + e.amount, 0);
+    return { cfg, all, loanTotal, paidInstallmentEntries, paidTotal, remaining, pctPaid, paidMonths, totalMonths, remainingMonths, totalInsuranceAll, totalOtherAll, calYm, monthEntries, monthTotal, monthPlanned };
+  }
+  function setCarCatFilter(cat) {
+    activeCarCatFilter = cat;
+    playSound('tick');
+    renderCurrentWorld();
+  }
+  function jumpToCarMonth(ym) {
+    if (MONTHS.includes(ym)) {
+      calendarMonth = ym;
+      currentMonth = ym;
+    }
+    playSound('tick');
+    renderCurrentWorld();
+  }
+  function jumpToReceiptFromCar(receiptYm) {
+    if (receiptYm && MONTHS.includes(receiptYm)) {
+      billingMonth = receiptYm;
+    }
+    switchWorld('receipt');
+  }
+  function openCarEntryModal(editId) {
+    const titleEl = document.getElementById('carEntryModalTitle');
+    const idEl = document.getElementById('carEntryEditId');
+    if (editId) {
+      const tx = getCarTxs().find(x => x.id === editId);
+      if (!tx) return;
+      idEl.value = tx.id;
+      titleEl.textContent = 'แก้ไขรายการเกี่ยวกับรถ';
+      document.getElementById('carEntryDate').value = tx.date || getTodayStr();
+      document.getElementById('carEntryAmount').value = tx.amount != null ? tx.amount : '';
+      document.getElementById('carEntryCat').value = tx.cat || 'installment';
+      document.getElementById('carEntryTitle').value = tx.title || '';
+      document.getElementById('carEntryNote').value = tx.note || '';
+    } else {
+      idEl.value = '';
+      titleEl.textContent = 'บันทึกรายการเกี่ยวกับรถ';
+      const defaultDate = getTodayStr().startsWith(currentMonth) ? getTodayStr() : `${currentMonth}-01`;
+      document.getElementById('carEntryDate').value = defaultDate;
+      document.getElementById('carEntryAmount').value = '';
+      document.getElementById('carEntryCat').value = 'installment';
+      document.getElementById('carEntryTitle').value = '';
+      document.getElementById('carEntryNote').value = '';
+    }
+    openModal('carEntryModal');
+    if (window.lucide) lucide.createIcons();
+  }
+  function saveCarEntry(e) {
+    e.preventDefault();
+    const editId = document.getElementById('carEntryEditId').value;
+    const date = document.getElementById('carEntryDate').value || getTodayStr();
+    const amount = Math.abs(parseFloat(document.getElementById('carEntryAmount').value) || 0);
+    const cat = document.getElementById('carEntryCat').value || 'other';
+    const title = document.getElementById('carEntryTitle').value.trim();
+    const note = document.getElementById('carEntryNote').value.trim();
+    if (!title || amount <= 0) return;
+
+    const list = getCarTxs();
+    if (editId) {
+      const idx = list.findIndex(x => x.id === editId);
+      if (idx > -1) list[idx] = { ...list[idx], date, amount, cat, title, note };
+      showToast(`แก้ไขรายการ ${title} แล้ว`);
+    } else {
+      list.unshift({ id: 'car-' + Date.now(), date, amount, cat, title, note });
+      showToast(`บันทึกรายการ ${CAR_CAT_META[cat]?.emoji || '🚗'} ${title} แล้ว`);
+    }
+    persistState();
+    closeModal('carEntryModal');
+    playSound('stamp');
+    renderCurrentWorld();
+  }
+  function deleteCarEntry(id) {
+    state.carTxs = getCarTxs().filter(x => x.id !== id);
+    persistState();
+    playSound('tear');
+    showToast('ลบรายการรถแล้ว');
+    renderCurrentWorld();
+  }
+  function openCarConfigModal() {
+    const cfg = getCarConfig();
+    document.getElementById('carCfgName').value = cfg.name || 'My Car';
+    document.getElementById('carCfgPlate').value = cfg.plate || '';
+    document.getElementById('carCfgLoanTotal').value = cfg.loanTotal != null ? cfg.loanTotal : 794455;
+    document.getElementById('carCfgBilledAmount').value = cfg.billedAmount != null ? cfg.billedAmount : 9435;
+    document.getElementById('carCfgMonthlyTarget').value = cfg.monthlyTarget != null ? cfg.monthlyTarget : 9500;
+    document.getElementById('carCfgPriorPaid').value = cfg.priorPaid != null ? cfg.priorPaid : 370500;
+    document.getElementById('carCfgPriorPaidMonths').value = cfg.priorPaidMonths != null ? cfg.priorPaidMonths : 39;
+    document.getElementById('carCfgTotalMonths').value = cfg.totalMonths != null ? cfg.totalMonths : 84;
+    openModal('carConfigModal');
+    if (window.lucide) lucide.createIcons();
+  }
+  function saveCarConfig(e) {
+    e.preventDefault();
+    const cfg = getCarConfig();
+    cfg.name = document.getElementById('carCfgName').value.trim() || 'My Car';
+    cfg.plate = document.getElementById('carCfgPlate').value.trim();
+    cfg.loanTotal = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgLoanTotal').value) || 0));
+    cfg.billedAmount = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgBilledAmount').value) || 0));
+    cfg.monthlyTarget = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgMonthlyTarget').value) || 0));
+    cfg.priorPaid = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgPriorPaid').value) || 0));
+    cfg.priorPaidMonths = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgPriorPaidMonths').value) || 0));
+    cfg.totalMonths = Math.max(0, Math.round(parseFloat(document.getElementById('carCfgTotalMonths').value) || 0));
+    persistState();
+    closeModal('carConfigModal');
+    playSound('stamp');
+    showToast(`อัปเดตข้อมูลรถ ${cfg.name} แล้ว`);
+    renderCurrentWorld();
+  }
+  function renderCarGaugeSvg(pct) {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    const totalLen = 220;
+    const dashOffset = totalLen - (totalLen * clamped / 100);
+    // Needle angle: -90deg (left, 0%) to +90deg (right, 100%)
+    const angle = -90 + (180 * clamped / 100);
+    return `
+      <svg viewBox="0 0 200 120" class="w-full max-w-[230px] mx-auto overflow-visible">
+        <defs>
+          <linearGradient id="carGaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#EA580C"/>
+            <stop offset="55%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#10B981"/>
+          </linearGradient>
+        </defs>
+        <!-- Track arc -->
+        <path d="M 20 104 A 80 80 0 0 1 180 104" fill="none" stroke="#E2E8F0" stroke-width="18" stroke-linecap="round"/>
+        <!-- Active arc -->
+        <path d="M 20 104 A 80 80 0 0 1 180 104" fill="none" stroke="url(#carGaugeGrad)" stroke-width="18" stroke-linecap="round"
+          stroke-dasharray="${totalLen}" stroke-dashoffset="${dashOffset.toFixed(1)}"/>
+        <!-- Speedometer ticks -->
+        ${[0, 25, 50, 75, 100].map(t => {
+          const a = (-180 + (180 * t / 100)) * Math.PI / 180;
+          const x1 = 100 + Math.cos(a) * 62;
+          const y1 = 104 + Math.sin(a) * 62;
+          const x2 = 100 + Math.cos(a) * 70;
+          const y2 = 104 + Math.sin(a) * 70;
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>`;
+        }).join('')}
+        <!-- Needle -->
+        <g transform="rotate(${angle.toFixed(1)} 100 104)">
+          <polygon points="97,104 103,104 100,34" fill="#0F172A"/>
+          <circle cx="100" cy="104" r="8" fill="#EA580C" stroke="#0F172A" stroke-width="2.5"/>
+        </g>
+        <text x="100" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#64748B">PAYOFF</text>
+        <text x="20" y="118" text-anchor="middle" font-size="9" font-weight="800" fill="#94A3B8">0%</text>
+        <text x="180" y="118" text-anchor="middle" font-size="9" font-weight="800" fill="#059669">100%</text>
+      </svg>`;
+  }
+  function renderCarDeck(el) {
+    const sum = getCarSummary(currentMonth);
+    const { cfg, all, loanTotal, paidTotal, remaining, pctPaid, paidMonths, totalMonths, remainingMonths, totalInsuranceAll, totalOtherAll, monthEntries, monthTotal, monthPlanned } = sum;
+    const activeYear = currentMonth.slice(0, 4);
+    const thMonths = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+    // Filter active month rows
+    const filteredRows = activeCarCatFilter === 'all'
+      ? monthEntries
+      : monthEntries.filter(e => e.cat === activeCarCatFilter);
+
+    // Annual calendar-month aggregation for chart & summary table
+    const yearMonths = Array.from({ length: 12 }, (_, i) => `${activeYear}-${String(i + 1).padStart(2, '0')}`);
+    const monthlyBreakdown = yearMonths.map((ym, i) => {
+      const mActual = all.filter(e => !e.isPlanned && e.calYm === ym);
+      const inst = mActual.filter(e => e.cat === 'installment').reduce((s, e) => s + e.amount, 0);
+      const insTax = mActual.filter(e => e.cat === 'insurance' || e.cat === 'tax').reduce((s, e) => s + e.amount, 0);
+      const other = mActual.filter(e => e.cat !== 'installment' && e.cat !== 'insurance' && e.cat !== 'tax').reduce((s, e) => s + e.amount, 0);
+      return { ym, label: thMonths[i], inst, insTax, other, total: inst + insTax + other, count: all.filter(e => e.calYm === ym).length };
+    });
+    const activeSummaryMonths = monthlyBreakdown.filter(m => m.count > 0 || m.ym === currentMonth);
+
+    // Remaining installments estimate if monthlyTarget > 0
+    const estMonthsLeft = cfg.monthlyTarget > 0 && remaining > 0 ? Math.ceil(remaining / cfg.monthlyTarget) : null;
+
+    el.innerHTML = `
+      <div class="fade-world space-y-6">
+        <!-- Hero Telemetry Panel -->
+        <section class="car-panel">
+          <div class="checkered-stripe"></div>
+          <div class="p-5 sm:p-7">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+              <div class="lg:col-span-4 text-center bg-slate-50 border-2 border-slate-900/15 rounded-2xl p-4">
+                ${renderCarGaugeSvg(pctPaid)}
+                <div class="text-2xl font-extrabold num text-slate-900 -mt-1">${pctPaid.toFixed(1)}%</div>
+                <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mono">ความคืบหน้าการผ่อนรถ</div>
+                <div class="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-900 border border-orange-300 text-[11px] font-bold">ผ่อนแล้ว ${paidMonths}/${totalMonths} งวด • เหลือ ${remainingMonths} เดือน</div>
+                <div class="mt-1 text-[10px] font-semibold text-slate-500">เรียกเก็บ ${fmt(cfg.billedAmount)} · จ่ายจริง ${fmt(cfg.monthlyTarget)}/เดือน${estMonthsLeft !== null ? ` · คาดจบใน ~${estMonthsLeft} งวด` : ''}</div>
+              </div>
+              <div class="lg:col-span-8 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-orange-600 text-white text-[11px] font-extrabold mono tracking-wider">
+                      🚗 GARAGE TELEMETRY • รายเดือน (1–สิ้นเดือน)
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1.5">${cfg.name}${cfg.plate ? ` <span class="text-base font-bold text-slate-500 mono">· ${cfg.plate}</span>` : ''}</h1>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-0.5">รวมค่าผ่อนรถ ประกันภัย ภาษี น้ำมัน และซ่อมบำรุง • ลิงก์ตรงกับหน้า <strong>RECEIPT</strong></p>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="openCarConfigModal()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border-2 border-slate-900 text-slate-900 font-bold text-xs inline-flex items-center gap-1.5 shadow-[2px_2px_0_#0F172A]">
+                      <i data-lucide="settings" class="w-3.5 h-3.5"></i> ตั้งค่ารถ / วงเงิน
+                    </button>
+                    <button type="button" onclick="openCarEntryModal()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white border-2 border-slate-900 font-extrabold text-xs inline-flex items-center gap-1.5 shadow-[3px_3px_0_#0F172A]">
+                      <i data-lucide="plus" class="w-4 h-4"></i> บันทึกรายการรถ
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 4 Main KPIs -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div class="car-kpi p-3">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase mono">วงเงินตั้งต้น</div>
+                    <div class="text-lg sm:text-xl font-extrabold num text-slate-900 mt-0.5">${fmt(loanTotal)}</div>
+                  </div>
+                  <div class="car-kpi p-3 bg-emerald-50/70">
+                    <div class="text-[10px] font-bold text-emerald-700 uppercase mono">ผ่อนไปแล้ว</div>
+                    <div class="text-lg sm:text-xl font-extrabold num text-emerald-800 mt-0.5">${fmt(paidTotal)}</div>
+                  </div>
+                  <div class="car-kpi p-3 bg-orange-50/80">
+                    <div class="text-[10px] font-bold text-orange-700 uppercase mono">เหลือต้องผ่อน</div>
+                    <div class="text-lg sm:text-xl font-extrabold num text-orange-700 mt-0.5">${fmt(remaining)}</div>
+                  </div>
+                  <div class="car-kpi p-3">
+                    <div class="text-[10px] font-bold text-slate-500 uppercase mono">จ่ายเดือนนี้</div>
+                    <div class="text-lg sm:text-xl font-extrabold num text-slate-900 mt-0.5">${fmt(monthTotal)}</div>
+                    ${monthPlanned > 0 ? `<div class="text-[10px] font-bold text-amber-700">แพลน ${fmt(monthPlanned)}</div>` : ''}
+                  </div>
+                </div>
+
+                <!-- Secondary Lifetime Strip -->
+                <div class="flex flex-wrap gap-2 text-[11px] font-bold">
+                  <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800">🛡️ ประกันสะสม: ${fmt(totalInsuranceAll)}</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700">⛽/🔧 ภาษี·น้ำมัน·ซ่อมสะสม: ${fmt(totalOtherAll)}</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-orange-50 border border-orange-200 text-orange-800">💳 เรียกเก็บ ${fmt(cfg.billedAmount)} / จ่ายจริง ${fmt(cfg.monthlyTarget)}</span>
+                  ${cfg.priorPaid > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800">ยกมาถึง ธ.ค. 69 (${cfg.priorPaidMonths} งวด): ${fmt(cfg.priorPaid)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="racing-stripe"></div>
+        </section>
+
+        <!-- Two-Column Workspace: Monthly Detail + Annual Telemetry Chart -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Current Calendar Month Detail -->
+          <div class="lg:col-span-7 car-kpi p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-slate-200">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">รายการเดือน ${MONTH_LABELS[currentMonth] || currentMonth}</h2>
+                <p class="text-[11px] text-slate-500 font-medium">นับตามเดือนปฏิทินจริง (1–สิ้นเดือน) • ไม่ใช่รอบบิล 28</p>
+              </div>
+              <span class="mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">${filteredRows.length} รายการ</span>
+            </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setCarCatFilter('all')" class="car-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border ${activeCarCatFilter === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-900'}">ทั้งหมด</button>
+              ${Object.entries(CAR_CAT_META).map(([k, m]) => `
+                <button type="button" onclick="setCarCatFilter('${k}')" class="car-pill-btn px-2.5 py-1 rounded-full text-[11px] font-bold border ${activeCarCatFilter === k ? 'bg-orange-600 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-300 hover:border-slate-900'}">${m.emoji} ${m.short}</button>
+              `).join('')}
+            </div>
+
+            <!-- Rows -->
+            <div class="space-y-2">
+              ${filteredRows.length ? filteredRows.map(r => {
+                const meta = CAR_CAT_META[r.cat] || CAR_CAT_META.other;
+                const dShort = r.date && r.date.length >= 10 ? `${r.date.slice(8,10)}/${r.date.slice(5,7)}` : r.date;
+                return `
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-xl border-2 ${r.isPlanned ? 'border-amber-300 bg-amber-50/70' : 'border-slate-200 bg-white hover:border-slate-900'} transition">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                      <span class="text-xl leading-none mt-0.5 shrink-0">${meta.emoji}</span>
+                      <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="font-bold text-sm text-slate-900 truncate">${r.title}</span>
+                          <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${meta.bg}">${meta.short}</span>
+                          ${r.source === 'receipt' ? `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[9px] font-bold mono">RECEIPT</span>` : ''}${r.source === 'debt' ? `<span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-bold mono">DEBT</span>` : ''}
+                          ${r.isPlanned ? `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[9px] font-extrabold">แพลน</span>` : ''}
+                        </div>
+                        <div class="text-[11px] text-slate-500 mono mt-0.5 truncate">${dShort}${r.note ? ` · ${r.note}` : ''}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      <span class="mono font-extrabold text-sm ${r.isPlanned ? 'text-amber-800' : (r.cat === 'installment' ? 'text-orange-700' : 'text-slate-900')}">${fmt(r.amount)}</span>
+                      ${r.source === 'receipt'
+                        ? `<button type="button" onclick="jumpToReceiptFromCar('${r.receiptYm}')" title="เปิดดูใน RECEIPT" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="external-link" class="w-3.5 h-3.5"></i></button>`
+                        : r.source === 'debt'
+                        ? `<button type="button" onclick="switchWorld('debt')" title="เปิดดูใน DEBT DECK" class="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700"><i data-lucide="credit-card" class="w-3.5 h-3.5"></i></button>`
+                        : `
+                          <button type="button" onclick="openCarEntryModal('${r.id}')" title="แก้ไข" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                          <button type="button" onclick="deleteCarEntry('${r.id}')" title="ลบ" class="p-1.5 rounded-lg bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        `
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join('') : `
+                <div class="py-10 text-center bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl">
+                  <div class="text-3xl mb-1">🏁</div>
+                  <div class="text-sm font-bold text-slate-700">ยังไม่มีค่าใช้จ่ายรถในเดือน ${MONTH_LABELS[currentMonth] || currentMonth}</div>
+                  <div class="text-xs text-slate-500 mt-1">กด <strong>+ บันทึกรายการรถ</strong> หรือไปบันทึกในหน้า <strong>RECEIPT</strong> แล้วเลือก <em>เชื่อมโยงหน้ารถ</em></div>
+                </div>
+              `}
+            </div>
+          </div>
+
+          <!-- Right: Annual Chart + Month-by-Month Summary -->
+          <div class="lg:col-span-5 space-y-5">
+            <div class="car-kpi p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-extrabold text-slate-900">กราฟค่าใช้จ่ายรถปี ${activeYear}</h3>
+                <span class="mono text-[10px] font-bold text-slate-500">รายเดือน</span>
+              </div>
+              <div class="relative h-56">
+                <canvas id="carYearChart"></canvas>
+              </div>
+            </div>
+
+            <div class="car-kpi p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">สรุปแต่ละเดือน (คลิกสลับเดือน)</h3>
+                <span class="mono text-[10px] font-bold text-orange-700">${activeYear}</span>
+              </div>
+              <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                ${activeSummaryMonths.map(m => `
+                  <button type="button" onclick="jumpToCarMonth('${m.ym}')" class="w-full text-left px-3 py-2 rounded-xl border-2 flex items-center justify-between gap-2 transition ${m.ym === currentMonth ? 'border-orange-500 bg-orange-50' : 'border-slate-200 bg-white hover:border-slate-900'}">
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">${m.label} ${activeYear.slice(-2)} ${m.ym === currentMonth ? '<span class="text-[10px] text-orange-700">• เดือนนี้</span>' : ''}</div>
+                      <div class="text-[10px] text-slate-500 mono">ผ่อน ${fmt(m.inst)} · ประกัน/ภาษี ${fmt(m.insTax)} · อื่นๆ ${fmt(m.other)}</div>
+                    </div>
+                    <div class="text-sm font-extrabold num text-slate-900 shrink-0">${fmt(m.total)}</div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    `;
+
+    const ctx = document.getElementById('carYearChart');
+    if (ctx && typeof Chart !== 'undefined') {
+      charts.carYearChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: monthlyBreakdown.map(m => m.label),
+          datasets: [
+            { label: 'ผ่อนรถ', data: monthlyBreakdown.map(m => m.inst), backgroundColor: '#EA580C', borderRadius: 3 },
+            { label: 'ประกัน/ภาษี', data: monthlyBreakdown.map(m => m.insTax), backgroundColor: '#2563EB', borderRadius: 3 },
+            { label: 'น้ำมัน/ซ่อม/อื่นๆ', data: monthlyBreakdown.map(m => m.other), backgroundColor: '#64748B', borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 10, weight: 'bold' } } },
+            y: { stacked: true, beginAtZero: true, ticks: { font: { size: 10 } } }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10, weight: 'bold' } } }
+          }
+        }
+      });
+    }
+  }
+
   function confirmResetToZero() {
     document.getElementById('resetZeroConfirmBox')?.classList.toggle('hidden');
   }
